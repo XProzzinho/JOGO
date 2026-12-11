@@ -1,0 +1,9 @@
+KayKit Adventurers — feito por Kay Lousberg (www.kaylousberg.com). Licença CC0 (domínio público):
+pode usar no jogo, em vídeos e vender, sem precisar dar crédito.
+
+Personagens (low poly, com esqueleto Rig_Medium): Knight (cavaleiro), Barbarian (bárbaro), Mage (maga),
+Rogue (ladina), Rogue_Hooded (ladina de capuz), Ranger (patrulheiro), Druid (druida), Engineer (engenheiro anão).
+
+Animações (servem em todos, mesmo esqueleto):
+- animacoes/Rig_Medium_MovementBasic.glb: Walking_A/B/C, Running_A/B, Jump_Start, Jump_Idle, Jump_Land, Jump_Full_Short/Long
+- animacoes/Rig_Medium_General.glb: Idle_A/B, Hit_A/B, Death_A/B, Interact, PickUp, Throw, Use_Item, Spawn_Air/Ground
