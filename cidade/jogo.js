@@ -284,15 +284,21 @@
     else if (jog.armaG) { poseH(o.RightArm, HX.arm * 0.92, 0, -HX.lz * (sw * 0.35 + HX.ombro)); poseH(o.RightForeArm, 0, 0, -HX.cotovelo); }
     else { poseH(o.RightArm, HX.arm, 0, -HX.lz * sw); poseH(o.RightForeArm, 0, 0, -(HX.ante + 0.5 * run)); } }
   // ---------- ARMAS EQUIPÁVEIS (empunhadas pelo cabo na mão direita) ----------
-  const ARMAS = { espadaGelo: { arq: '../modelos/armas/EspadaGelo.glb', nome: 'Espada de Gelo', atk: 60, comp: 1.2, cabo: -0.85, ponta: 3.18, base: -1.41, cor: '#9ae8ff' } };
-  const ESP = { rot: [0, 0, 0], pos: [0, 0.085, 0.025], incl: 0.25 }; const ARMA_GLB = {};
+  const ARMAS = { espadaGelo: { arq: '../modelos/armas/EspadaGelo.glb', nome: 'Espada de Gelo', atk: 60, comp: 1.2, cabo: -0.85, ponta: 3.18, base: -1.41, cor: '#9ae8ff', preco: 3000, ic: '⚔️' } };
+  // armas da loja (POLYGON Pride Weapons): mesma forma, cores diferentes
+  const ESPADA = { arq: '../modelos/armas/SM_Wep_Sword_01.glb', comp: 1.15, cabo: -9, ponta: 100.4, base: -23.7, ic: '🗡️', tipo: 'Espada' }, LANCA = { arq: '../modelos/armas/SM_Wep_Spear_01.glb', comp: 2.0, cabo: -4, ponta: 158.4, base: -90.5, ic: '🔱', tipo: 'Lança' };
+  [['laminaArcoIris', ESPADA, 'Lâmina Arco-Íris', 1, 30, 600, '#ffb0e8'], ['laminaCeleste', ESPADA, 'Lâmina Celeste', 3, 45, 1200, '#9ad8ff'], ['laminaAbissal', ESPADA, 'Lâmina Abissal', 8, 70, 2500, '#2ad8c8'], ['laminaEsmeralda', ESPADA, 'Lâmina Esmeralda', 9, 90, 4000, '#5aff8a'],
+   ['laminaSombria', ESPADA, 'Lâmina Sombria', 4, 120, 7000, '#b46aff'], ['lancaCrepusculo', LANCA, 'Lança do Crepúsculo', 2, 100, 5500, '#ff6ac8'], ['lancaSolar', LANCA, 'Lança Solar', 6, 150, 9000, '#ffd23c']]
+    .forEach(([id, B, nome, v, atk, preco, cor]) => { ARMAS[id] = Object.assign({}, B, { nome, atk, preco, cor, tex: String(v).padStart(2, '0') }); });
+  const TXL = new T.TextureLoader(); const texArma = (n, cor) => { const t = TXL.load('../modelos/armas/pride/' + n + '.jpg'); t.flipY = false; if (cor) t.colorSpace = T.SRGBColorSpace; return t; };
+  const ESP = { rot: [0, 0, 0], pos: [0, 0.085, 0.025], incl: 0.25, kkIncl: 0.8 }; const ARMA_GLB = {};
   async function equipaArma(id) { if (jog.armaG) { jog.armaG.parent && jog.armaG.parent.remove(jog.armaG); jog.armaG = null; } (jog.adagas || []).forEach(d => { d.visible = !id; }); S.equip = id || null; salva(); if (!id || !jog.modelo) return;
     const A = ARMAS[id]; if (!ARMA_GLB[id]) ARMA_GLB[id] = (await carrega(A.arq)).scene; const mao = jog.modelo.getObjectByName('mixamorigRightHand') || jog.modelo.getObjectByName('handslotr'); if (!mao) return; const kk = mao.name === 'handslotr';
     jog.modelo.updateMatrixWorld(true); const ws = new T.Vector3(); mao.getWorldScale(ws); const g = new T.Group(); g.scale.setScalar(1 / ws.x); mao.add(g);
-    const piv = new T.Group(); g.add(piv); const e = ARMA_GLB[id].clone(true), k = A.comp / (A.ponta - A.base); e.scale.setScalar(k); e.position.y = -A.cabo * k; e.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); piv.add(e);
+    const piv = new T.Group(); g.add(piv); const e = ARMA_GLB[id].clone(true); if (A.tex) { const mt = new T.MeshStandardMaterial({ map: texArma('cor_' + A.tex, true), emissiveMap: texArma('luz_' + A.tex), emissive: new T.Color('#ffffff'), emissiveIntensity: 0.7, roughness: 0.55, metalness: 0.2 }); e.traverse(m => { if (m.isMesh) m.material = mt; }); } const k0 = 0, k = A.comp / (A.ponta - A.base); e.scale.setScalar(k); if (A.tex) e.rotation.y = Math.PI / 2; e.position.y = -A.cabo * k; e.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); piv.add(e);
     // empunhadura: a lâmina sai do lado do polegar, apontando pra frente do corpo (um pouco pra baixo), com o cabo no meio do punho
     jog.armaG = g; jog.armaPiv = piv; jog.armaQ = new T.Quaternion(); await new Promise(r => setTimeout(r, 120)); jog.modelo.updateMatrixWorld(true);
-    if (kk) { jog.armaQ = new T.Quaternion(); g.position.set(0, 0, 0); posArma(); jog.armaG.userData.kk = true; return; }
+    if (kk) { jog.armaQ = new T.Quaternion().setFromEuler(new T.Euler(0, 0, ESP.kkIncl)); g.position.set(0, 0, 0); posArma(); jog.armaG.userData.kk = true; return; }
     const qh = new T.Quaternion(); mao.getWorldQuaternion(qh); const fw = new T.Vector3(0, ESP.incl, 1).normalize().applyQuaternion(jog.g.quaternion).applyQuaternion(qh.invert());
     jog.armaQ = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), fw.normalize()); jog.armaG = g; jog.armaPiv = piv; posArma(); }
   function posArma() { const g = jog.armaG; if (!g) return; if (!g.userData.kk) g.position.set(ESP.pos[0], ESP.pos[1], ESP.pos[2]).multiplyScalar(g.scale.x); jog.armaPiv.quaternion.copy(jog.armaQ).multiply(new T.Quaternion().setFromEuler(new T.Euler(ESP.rot[0], ESP.rot[1], ESP.rot[2]))); }
@@ -627,7 +633,7 @@
     const teto = new T.Mesh(new T.PlaneGeometry(W * 2, D * 2), new T.MeshLambertMaterial({ color: '#141a24' })); teto.rotation.x = Math.PI / 2; teto.position.y = 8; g.add(teto);
     for (let i = -2; i <= 2; i++) { const l = new T.Mesh(new T.PlaneGeometry(1.2, 6), glowM('#cfe8ff')); l.rotation.x = Math.PI / 2; l.position.set(i * 5.5, 7.95, 0); g.add(l); }
     // balcão da recepção e o emblema
-    P(g, 'caixa', '#3a4458', -9, 0.55, -6, 6, 1.1, 1.4); P(g, 'caixa', '#58c8ff', -9, 1.12, -6, 6.05, 0.04, 1.45, 0, 0, 0, true);
+    SALA.loja = new T.Vector3(-9, 0, -7.6); P(g, 'caixa', '#3a4458', -9, 0.38, -6, 6, 0.76, 1.4); P(g, 'caixa', '#58c8ff', -9, 0.78, -6, 6.05, 0.04, 1.45, 0, 0, 0, true);
     const em = new T.Mesh(new T.RingGeometry(1.6, 2, 6), glowM('#58c8ff')); em.position.set(0, 7.2, -D + 0.05); em.scale.setScalar(0.4); g.add(em); const em2 = new T.Mesh(new T.CircleGeometry(1.5, 6), new T.MeshBasicMaterial({ color: '#0c2a44' })); em2.position.set(0, 7.2, -D + 0.04); em2.scale.setScalar(0.4); g.add(em2);
     // TOTEM DE MEDIÇÃO DE PODER (3D)
     SALA.totem = criaTotem(g, 0, -5); SALA.anel = SALA.totem.anel; SALA.hol = SALA.totem.circulo;
@@ -728,6 +734,6 @@
       setTimeout(() => sistema('Um portal de <b>Classe D</b> perto de você vai quebrar em <b>1 minuto</b>!', true), 6000); }
     for (let i = 0; i < Math.min(6, S.sombras || 0); i++) { const s = criaMonstro(['goblin', 'lobo', 'orc'][i % 3], 'D', p0.x - 2 - i, p0.z - 2, { sombra: true }); s.hp = 999; s.vel = 5; }
     $('carregando').style.display = 'none'; requestAnimationFrame(loop); }
-  window.__jogo = { p0, emite, ARMAS, ESP, equipaArma, posArma, HX, MXR, GANCHOS, carrega, colide, danoJogador, numero, particulas, corte, onda, scene, cam, MEIO, BL, RUA, NB, CAL, get emSala() { return !!jog.emSala; }, EV, ganhaXp, sistema, salva, status, xpPara, CL, CLASSES, RANKS, fmt, bip, guia(x, z) { alvoGuia = { fixo: true, d: { x, z } }; }, guiaObj(d) { alvoGuia = { fixo: true, d }; }, S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
+  window.__jogo = { SALA, carregaCacador: null, ARMA_GLB, p0, emite, ARMAS, ESP, equipaArma, posArma, HX, MXR, GANCHOS, carrega, colide, danoJogador, numero, particulas, corte, onda, scene, cam, MEIO, BL, RUA, NB, CAL, get emSala() { return !!jog.emSala; }, EV, ganhaXp, sistema, salva, status, xpPara, CL, CLASSES, RANKS, fmt, bip, guia(x, z) { alvoGuia = { fixo: true, d: { x, z } }; }, guiaObj(d) { alvoGuia = { fixo: true, d }; }, S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
   carregaCacador().finally(comeca);
 })();
