@@ -8036,17 +8036,17 @@ window.SkeletonUtils = { clone, retarget, retargetClip };
 
   // ---- os bichos ----
   const TIPOS = {
-    lobo: { nome: 'Lobo da neve', vida: 40, dano: 8, vel: 4.4, aggro: 11, alc: 1.4, cd: 1.1, raio: 0.6, alt: 1.3, moedas: [2, 4], itens: [['pele', 1], ['carne', 0.3]], zona: 'vila' },
+    lobo: { nome: 'Predador Rubro', vida: 40, dano: 8, vel: 4.4, aggro: 11, alc: 1.4, cd: 1.1, raio: 0.6, alt: 1.3, moedas: [2, 4], itens: [['pele', 1], ['carne', 0.3]], zona: 'vila' },
     javali: { nome: 'Javali', vida: 75, dano: 16, vel: 2.6, aggro: 12, alc: 1.5, cd: 2.2, raio: 0.7, alt: 1.5, moedas: [4, 7], itens: [['carne', 1], ['pele', 0.5]], zona: 'vila', investe: true },
     rato: { nome: 'Rato gigante', vida: 18, dano: 5, vel: 3.8, aggro: 8, alc: 1.0, cd: 0.9, raio: 0.4, alt: 0.9, moedas: [1, 3], itens: [], zona: 'valdren' },
     golem: { nome: 'Golem de Gelo', vida: 520, dano: 28, vel: 1.7, aggro: 14, alc: 3.8, cd: 2.6, raio: 1.5, alt: 4.6, moedas: [40, 40], itens: [['coracao', 1]], zona: 'vila', chefe: true, volta: 180, barra: '❄️ GOLEM DE GELO' },
-    goblin: { nome: 'Goblin', vida: 55, dano: 9, vel: 3.7, aggro: 10, alc: 1.3, cd: 1.2, raio: 0.5, alt: 1.35, moedas: [2, 5], itens: [['carne', 0.2]], zona: 'vila', volta: 25, perto: 9 },
+    goblin: { nome: 'Alien Ossudo', vida: 55, dano: 9, vel: 3.7, aggro: 10, alc: 1.3, cd: 1.2, raio: 0.5, alt: 1.35, moedas: [2, 5], itens: [['carne', 0.2]], zona: 'vila', volta: 25, perto: 9 },
     aranha: { nome: 'Aranha da Caverna', vida: 160, dano: 22, vel: 4.6, aggro: 11, alc: 1.5, cd: 1.0, raio: 0.75, alt: 1.0, moedas: [8, 14], itens: [], zona: 'masmorra', volta: 99999 },
-    esqueleto: { nome: 'Esqueleto Guerreiro', vida: 230, dano: 28, vel: 3.3, aggro: 12, alc: 1.6, cd: 1.3, raio: 0.5, alt: 1.9, moedas: [10, 16], itens: [], zona: 'masmorra', volta: 99999 },
-    cogumelo: { nome: 'Fungo Venenoso', vida: 280, dano: 26, vel: 2.5, aggro: 10, alc: 1.6, cd: 1.4, raio: 0.7, alt: 1.6, moedas: [12, 18], itens: [], zona: 'masmorra', volta: 99999 },
-    gosma: { nome: 'Gosma de Cristal', vida: 220, dano: 24, vel: 3.0, aggro: 11, alc: 1.4, cd: 1.2, raio: 0.7, alt: 1.0, moedas: [12, 18], itens: [], zona: 'masmorra', volta: 99999, investe: true },
-    troll: { nome: 'Troll de Pedra', vida: 650, dano: 42, vel: 2.3, aggro: 12, alc: 2.4, cd: 2.0, raio: 1.0, alt: 2.9, moedas: [30, 45], itens: [['carne', 1]], zona: 'masmorra', volta: 99999 },
-    espectro: { nome: 'Espectro', vida: 300, dano: 32, vel: 3.7, aggro: 13, alc: 1.7, cd: 1.3, raio: 0.6, alt: 2.0, moedas: [20, 28], itens: [], zona: 'masmorra', volta: 99999 },
+    esqueleto: { nome: 'Esqueleto Esguio', vida: 230, dano: 28, vel: 3.3, aggro: 12, alc: 1.6, cd: 1.3, raio: 0.5, alt: 1.9, moedas: [10, 16], itens: [], zona: 'masmorra', volta: 99999 },
+    cogumelo: { nome: 'Ciclope do Pântano', vida: 280, dano: 26, vel: 2.5, aggro: 10, alc: 1.8, cd: 1.4, raio: 0.8, alt: 2.3, moedas: [12, 18], itens: [], zona: 'masmorra', volta: 99999 },
+    gosma: { nome: 'Baú Mímico', vida: 220, dano: 24, vel: 3.0, aggro: 11, alc: 1.4, cd: 1.2, raio: 0.7, alt: 1.2, moedas: [12, 18], itens: [], zona: 'masmorra', volta: 99999, investe: true },
+    troll: { nome: 'Fera de Rocha', vida: 650, dano: 42, vel: 2.3, aggro: 12, alc: 2.6, cd: 2.0, raio: 1.2, alt: 2.7, moedas: [30, 45], itens: [['carne', 1]], zona: 'masmorra', volta: 99999 },
+    espectro: { nome: 'Espírito de Chifres', vida: 300, dano: 32, vel: 3.7, aggro: 13, alc: 1.7, cd: 1.3, raio: 0.6, alt: 2.2, moedas: [20, 28], itens: [], zona: 'masmorra', volta: 99999 },
     dragao: { nome: 'Dragão das Profundezas', vida: 2600, dano: 55, vel: 2.5, aggro: 18, alc: 4.2, cd: 2.4, raio: 2.2, alt: 4.6, moedas: [300, 300], itens: [['coracao', 1]], zona: 'masmorra', chefe: true, volta: 99999, barra: '🐉 DRAGÃO DAS PROFUNDEZAS' },
     bandido: { nome: 'Bandido da Estrada', vida: 95, dano: 14, vel: 3.9, aggro: 11, alc: 1.5, cd: 1.1, raio: 0.5, alt: 1.8, moedas: [6, 12], itens: [['carne', 0.2]], zona: 'vila', volta: 30 },
     morcego: { nome: 'Morcego Gigante', vida: 300, dano: 18, vel: 3.2, aggro: 12, alc: 2.8, cd: 2.0, raio: 1.2, alt: 3.6, moedas: [25, 30], itens: [['asas', 1]], zona: 'vila', chefe: true, voa: true, volta: 60, barra: '🦇 MORCEGO GIGANTE' },
@@ -8054,9 +8054,87 @@ window.SkeletonUtils = { clone, retarget, retargetClip };
   // BALANCEAMENTO (atributos + aprimoramento deixaram os heróis mais fortes): todos os bichos mais resistentes e mais fortes
   Object.values(TIPOS).forEach(t => { t.vida = Math.round(t.vida * (t.chefe ? 1.6 : 1.4)); t.dano = Math.round(t.dano * 1.25); });
   const geloMat = new T3.MeshBasicMaterial({ color: '#bfefff', transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
+  // ===================== MONSTROS NOVOS (inspirados na galeria do Tripo): low poly facetado, cores lisas =====================
+  // substituem o visual de 7 bichos antigos (o comportamento e os nomes internos continuam): lobo, goblin, esqueleto, troll, cogumelo, espectro, gosma
+  const NOVAS_FERAS = (() => { const FM = {}; const fm = c => FM[c] || (FM[c] = new T3.MeshToonMaterial({ color: c, gradientMap: GRAD, flatShading: true }));
+    const G = { ico: new T3.IcosahedronGeometry(1, 1), dod: new T3.DodecahedronGeometry(1, 0), cil: new T3.CylinderGeometry(1, 1, 1, 6), cone: new T3.ConeGeometry(1, 1, 5), caixa: new T3.BoxGeometry(1, 1, 1) };
+    const P = (p, geo, c, x, y, z, sx, sy, sz, rx, ry, rz, glow) => { const m = new T3.Mesh(G[geo], glow ? gm(c) : fm(c)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx || 0, ry || 0, rz || 0); m.castShadow = true; m.userData.naoBloco = m.userData.mcVest = true; p.add(m); return m; };
+    const perna = (b, L, x, y, z, fn) => { const l = grp(b, x, y, z); fn(l); L.push(l); return l; };
+    const garras = (p, c, y, z, n, w) => { for (let k = 0; k < n; k++) P(p, 'cone', c, (k - (n - 1) / 2) * (w || 0.03), y, z, 0.013, 0.09, 0.013, Math.PI, 0, 0); };
+    // pontos na superfície de um elipsoide (rachaduras de lava, musgo)
+    const naPele = (cx, cy, cz, rx, ry, rz, fn, n) => { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, e = (Math.random() - 0.3) * 1.2; fn(cx + Math.cos(e) * Math.sin(a) * rx, cy + Math.sin(e) * ry, cz + Math.cos(e) * Math.cos(a) * rz, a); } };
+    return {
+      // PREDADOR RUBRO (lobo): quadrúpede sem olhos, pele vermelha com músculo aparecendo, espinhos de osso nas costas
+      lobo(b, L) { const pe = '#b4423a', mu = '#7e2328', os = '#efe3c8', es = '#e85a4a';
+        P(b, 'ico', pe, 0, 0.78, 0.05, 0.3, 0.27, 0.62); P(b, 'ico', mu, 0, 0.8, 0.38, 0.32, 0.3, 0.32); P(b, 'ico', pe, 0, 0.74, -0.4, 0.27, 0.25, 0.3); P(b, 'ico', mu, 0, 0.64, 0.05, 0.2, 0.12, 0.45);
+        for (let k = 0; k < 8; k++) P(b, 'cone', es, 0, 1.0 - Math.abs(k - 3) * 0.018, 0.5 - k * 0.15, 0.045, 0.13 + (k % 3) * 0.07, 0.06, -0.5, 0, 0);
+        const head = grp(b, 0, 0.92, 0.72); P(head, 'ico', pe, 0, 0.02, 0.15, 0.15, 0.12, 0.3); P(head, 'ico', mu, 0, -0.08, 0.17, 0.13, 0.05, 0.27);
+        [-1, 1].forEach(s => { for (let k = 0; k < 5; k++) P(head, 'cone', os, s * 0.085, -0.04, 0.36 - k * 0.06, 0.012, 0.05, 0.012, Math.PI, 0, 0); });
+        P(b, 'cone', pe, 0, 0.72, -0.95, 0.07, 0.6, 0.07, -1.85, 0, 0);
+        [[-0.2, 0.38], [0.2, 0.38], [-0.19, -0.42], [0.19, -0.42]].forEach(([x, z]) => perna(b, L, x, 0.66, z, l => { P(l, 'ico', mu, 0, -0.15, 0, 0.08, 0.2, 0.1); P(l, 'cil', pe, 0, -0.42, 0.03, 0.045, 0.32, 0.045); [-1, 0, 1].forEach(k => P(l, 'cone', os, k * 0.03, -0.6, 0.08, 0.015, 0.08, 0.015, 1.9, 0, 0)); }));
+        return { head, arms: [] }; },
+      // ALIEN OSSUDO (goblin): baixinho de cabeça grande, olhos pretos enormes e costelas de fora (azul/vermelho ou verde)
+      goblin(b, L) { const v = Math.random() < 0.5, cab = v ? '#6ab4c6' : '#9aaa3c', pe = v ? '#c4382e' : '#7a9a2c', os = '#efe6cc';
+        [-1, 1].forEach(s => perna(b, L, s * 0.12, 0.44, 0, l => { P(l, 'cil', pe, 0, -0.12, 0, 0.06, 0.24, 0.06, 0, 0, s * 0.15); P(l, 'cil', pe, 0, -0.33, 0.02, 0.05, 0.2, 0.05); P(l, 'ico', pe, 0, -0.43, 0.07, 0.07, 0.035, 0.11); }));
+        P(b, 'caixa', os, 0, 0.46, 0, 0.26, 0.07, 0.16); P(b, 'cil', os, 0, 0.64, -0.03, 0.025, 0.34, 0.025); P(b, 'ico', pe, 0, 0.66, -0.06, 0.15, 0.19, 0.09);
+        for (let k = 0; k < 4; k++) P(b, 'caixa', os, 0, 0.56 + k * 0.07, 0.02, 0.28 - k * 0.025, 0.025, 0.17);
+        const head = grp(b, 0, 1.0, 0.02); P(head, 'ico', cab, 0, 0, 0, 0.25, 0.22, 0.23); P(head, 'ico', cab, 0, -0.12, 0.08, 0.15, 0.08, 0.13);
+        [-1, 1].forEach(s => { P(head, 'ico', '#0c0c12', s * 0.1, 0.02, 0.19, 0.075, 0.085, 0.04); P(head, 'ico', '#ffffff', s * 0.1 + 0.015, 0.045, 0.225, 0.02, 0.02, 0.01, 0, 0, 0, true); P(head, 'cone', cab, s * 0.25, 0.05, -0.02, 0.04, 0.16, 0.04, 0, 0, -s * 1.3); });
+        P(head, 'caixa', '#2a0c10', 0, -0.12, 0.2, 0.12, 0.03, 0.02);
+        const arms = [-1, 1].map(s => { const a = grp(b, s * 0.2, 0.8, 0); P(a, 'cil', pe, 0, -0.15, 0, 0.04, 0.3, 0.04); P(a, 'cil', pe, 0, -0.38, 0.03, 0.035, 0.22, 0.035); garras(a, pe, -0.53, 0.04, 3, 0.025); return a; });
+        return { head, arms }; },
+      // ESQUELETO ESGUIO (esqueleto): alto e magro, braços até o joelho, articulações coloridas
+      esqueleto(b, L) { const [c, j] = [['#1a1418', '#c0282a'], ['#2a2e6a', '#d84a3a'], ['#181418', '#3a5ad0']][Math.floor(Math.random() * 3)];
+        [-1, 1].forEach(s => perna(b, L, s * 0.1, 1.0, 0, l => { P(l, 'cil', c, 0, -0.24, 0, 0.03, 0.48, 0.03); P(l, 'ico', j, 0, -0.5, 0, 0.05, 0.05, 0.05); P(l, 'cil', c, 0, -0.75, -0.02, 0.025, 0.48, 0.025); P(l, 'cone', c, 0, -0.98, 0.06, 0.04, 0.14, 0.04, 1.6, 0, 0); }));
+        P(b, 'caixa', j, 0, 1.02, 0, 0.24, 0.08, 0.12); P(b, 'cil', c, 0, 1.25, 0, 0.03, 0.46, 0.03); for (let k = 0; k < 4; k++) P(b, 'caixa', c, 0, 1.22 + k * 0.08, 0.02, 0.3 - k * 0.03, 0.03, 0.16); P(b, 'caixa', j, 0, 1.5, 0, 0.36, 0.06, 0.12);
+        const head = grp(b, 0, 1.7, 0.02); P(head, 'ico', c, 0, 0.05, 0, 0.15, 0.16, 0.15); P(head, 'ico', c, 0, -0.1, 0.06, 0.1, 0.07, 0.11); for (let k = 0; k < 4; k++) P(head, 'cone', '#efe6cc', -0.045 + k * 0.03, -0.06, 0.15, 0.01, 0.04, 0.01, Math.PI, 0, 0);
+        [-1, 1].forEach(s => { P(head, 'ico', j, s * 0.055, 0.06, 0.135, 0.03, 0.035, 0.015, 0, 0, 0, true); P(head, 'cone', c, s * 0.07, 0.3, -0.02, 0.035, 0.26, 0.022, 0, 0, -s * 0.25); });
+        const arms = [-1, 1].map(s => { const a = grp(b, s * 0.2, 1.48, 0); P(a, 'cil', c, 0, -0.26, 0, 0.025, 0.52, 0.025); P(a, 'ico', j, 0, -0.53, 0, 0.04, 0.04, 0.04); P(a, 'cil', c, 0, -0.8, 0.03, 0.022, 0.5, 0.022); garras(a, c, -1.1, 0.04, 3, 0.02); return a; });
+        return { head, arms }; },
+      // FERA DE ROCHA (troll): gorila de pedra escura com rachaduras de lava, presas e olhos laranja
+      troll(b, L) { const r = '#2f2c33', r2 = '#45404a', tr = '#ff3a1a', pr = '#f0e4cc';
+        P(b, 'ico', r, 0, 1.65, -0.1, 0.95, 0.8, 1.0, 0.25, 0, 0); P(b, 'ico', r2, 0, 1.35, 0.45, 0.75, 0.6, 0.55);
+        for (let k = 0; k < 7; k++) P(b, 'cone', r2, (k % 2 ? 0.3 : -0.3), 2.35 - k * 0.06, 0.4 - k * 0.22, 0.13, 0.45, 0.13, -0.6, 0, (k % 2 ? -0.3 : 0.3));
+        naPele(0, 1.6, 0.0, 0.92, 0.78, 0.98, (x, y, z, a) => P(b, 'caixa', tr, x, y, z, 0.05, 0.28 + Math.random() * 0.3, 0.05, Math.random() * 3, a, Math.random() * 3, true), 14);
+        const head = grp(b, 0, 1.75, 0.95); P(head, 'ico', r, 0, 0, 0.1, 0.42, 0.36, 0.45); P(head, 'ico', r2, 0, -0.2, 0.25, 0.36, 0.16, 0.32);
+        [-1, 1].forEach(s => { P(head, 'cone', pr, s * 0.22, -0.08, 0.45, 0.06, 0.32, 0.06, -0.5, 0, s * 0.25); P(head, 'ico', '#ff8a1a', s * 0.16, 0.1, 0.5, 0.06, 0.04, 0.03, 0, 0, 0, true); }); glowSpr(head, 0, 0.1, 0.55, 0.9, '#ff7a1a', 0.5);
+        const arms = [-1, 1].map(s => { const a = grp(b, s * 0.85, 1.95, 0.55); P(a, 'ico', r2, 0, -0.5, 0, 0.32, 0.55, 0.32); P(a, 'ico', r, 0, -1.25, 0.08, 0.38, 0.38, 0.4); P(a, 'caixa', tr, s * 0.25, -0.6, 0.1, 0.04, 0.3, 0.04, 0, 0, 0.3, true); return a; });
+        [-1, 1].forEach(s => perna(b, L, s * 0.55, 1.0, -0.7, l => { P(l, 'ico', r2, 0, -0.45, 0, 0.32, 0.5, 0.34); P(l, 'ico', r, 0, -0.9, 0.08, 0.3, 0.14, 0.36); }));
+        return { head, arms }; },
+      // CICLOPE DO PÂNTANO (cogumelo): verde curvado, um olho amarelo, musgo pingando, um braço de pedra com lava
+      cogumelo(b, L) { const v = '#4b6b38', v2 = '#2e4426', mu = '#7a9a3a', pd = '#76767c', la = '#ff7a1a', os = '#efe3c8';
+        [-1, 1].forEach(s => perna(b, L, s * 0.25, 1.0, -0.05, l => { P(l, 'ico', v, 0, -0.25, 0.05, 0.11, 0.3, 0.12, 0.4, 0, 0); P(l, 'cil', v2, 0, -0.68, -0.05, 0.06, 0.42, 0.06); P(l, 'ico', v, 0, -0.95, 0.12, 0.12, 0.05, 0.2); [-1, 0, 1].forEach(k => P(l, 'cone', os, k * 0.06, -0.97, 0.32, 0.015, 0.08, 0.015, 1.6, 0, 0)); }));
+        P(b, 'ico', v, 0, 1.45, 0.15, 0.36, 0.42, 0.3, 0.5, 0, 0); P(b, 'ico', v2, 0, 1.08, 0.05, 0.24, 0.16, 0.2); for (let k = 0; k < 3; k++) P(b, 'caixa', v2, 0, 1.3 + k * 0.1, 0.38 - k * 0.04, 0.38, 0.03, 0.06, 0.5, 0, 0);
+        naPele(0, 1.5, 0.15, 0.36, 0.42, 0.3, (x, y, z) => P(b, 'cone', mu, x, y - 0.12, z, 0.035, 0.25 + Math.random() * 0.25, 0.035, Math.PI, 0, 0), 12);
+        const head = grp(b, 0, 1.85, 0.42); P(head, 'ico', v, 0, 0, 0, 0.24, 0.22, 0.24); P(head, 'ico', '#fff6c0', 0, 0.04, 0.2, 0.1, 0.1, 0.06); P(head, 'ico', '#ffd21a', 0, 0.04, 0.245, 0.065, 0.07, 0.03, 0, 0, 0, true); P(head, 'ico', '#140a06', 0, 0.04, 0.275, 0.02, 0.045, 0.01);
+        P(head, 'caixa', '#1a0c08', 0, -0.12, 0.19, 0.18, 0.06, 0.04); for (let k = 0; k < 5; k++) P(head, 'cone', os, -0.07 + k * 0.035, -0.1, 0.21, 0.012, 0.05, 0.012, Math.PI, 0, 0); glowSpr(head, 0, 0.04, 0.3, 0.5, '#ffd21a', 0.5);
+        const a1 = grp(b, -0.36, 1.62, 0.25); P(a1, 'cil', v, 0, -0.25, 0, 0.045, 0.5, 0.045); P(a1, 'cil', v, 0, -0.68, 0.05, 0.04, 0.42, 0.04); garras(a1, os, -0.93, 0.07, 3, 0.035); P(a1, 'cone', mu, 0.03, -0.35, 0.03, 0.03, 0.3, 0.03, Math.PI, 0, 0);
+        const a2 = grp(b, 0.42, 1.66, 0.2); P(a2, 'dod', pd, 0, -0.25, 0, 0.17, 0.28, 0.17); P(a2, 'dod', pd, 0, -0.62, 0.04, 0.2, 0.24, 0.2); P(a2, 'dod', pd, 0, -0.92, 0.08, 0.24, 0.2, 0.24);
+        for (let k = 0; k < 6; k++) P(a2, 'caixa', la, (Math.random() - 0.5) * 0.3, -0.2 - k * 0.13, 0.17 + Math.random() * 0.06, 0.03, 0.12, 0.03, 0, 0, Math.random() * 2, true); glowSpr(a2, 0, -0.7, 0.15, 0.7, la, 0.45);
+        return { head, arms: [a1, a2] }; },
+      // ESPÍRITO DE CHIFRES (espectro): magro e pálido, chifres de cervo, um olho laranja, cipós nas costas
+      espectro(b, L) { const p = '#cdd0c4', p2 = '#9ea394', os = '#e9e3d1', ch = '#d9cfb4', vi = '#5a8a3a';
+        [-1, 1].forEach(s => perna(b, L, s * 0.13, 0.95, 0, l => { P(l, 'cil', p, 0, -0.22, 0.04, 0.045, 0.45, 0.045, -0.25, 0, 0); P(l, 'cil', p2, 0, -0.62, -0.04, 0.035, 0.42, 0.035, 0.25, 0, 0); P(l, 'cone', p, 0, -0.9, 0.07, 0.04, 0.14, 0.04, 1.6, 0, 0); }));
+        P(b, 'caixa', p2, 0, 0.98, 0, 0.22, 0.08, 0.13); P(b, 'cil', os, 0, 1.2, -0.03, 0.025, 0.42, 0.025); for (let k = 0; k < 4; k++) P(b, 'caixa', os, 0, 1.18 + k * 0.07, 0.02, 0.26 - k * 0.02, 0.025, 0.15); P(b, 'ico', p, 0, 1.47, 0, 0.21, 0.13, 0.11);
+        for (let k = 0; k < 5; k++) P(b, 'cone', vi, (k - 2) * 0.07, 1.55 + Math.random() * 0.15, -0.16, 0.025, 0.5 + Math.random() * 0.3, 0.025, -0.4 - Math.random() * 0.5, 0, (k - 2) * 0.3);
+        const head = grp(b, 0, 1.72, 0.04); P(head, 'ico', p, 0, 0.06, 0, 0.11, 0.16, 0.11); P(head, 'ico', p2, 0, -0.08, 0.04, 0.075, 0.07, 0.08); P(head, 'ico', '#ff8a1a', 0, 0.08, 0.1, 0.025, 0.05, 0.012, 0, 0, 0, true); glowSpr(head, 0, 0.08, 0.12, 0.35, '#ff8a1a', 0.6);
+        [-1, 1].forEach(s => { const a = grp(head, s * 0.07, 0.2, -0.01); a.rotation.z = -s * 0.5; P(a, 'cil', ch, 0, 0.18, 0, 0.018, 0.36, 0.018); [0.1, 0.2, 0.3].forEach((y, k) => P(a, 'cil', ch, s * 0.04, y + 0.03, 0, 0.012, 0.13 - k * 0.02, 0.012, 0, 0, -s * 0.9)); P(a, 'cone', ch, 0, 0.38, 0, 0.016, 0.06, 0.016); });
+        const arms = [-1, 1].map(s => { const a = grp(b, s * 0.24, 1.5, 0.02); P(a, 'cil', p, 0, -0.27, 0, 0.03, 0.54, 0.03); P(a, 'cil', p2, 0, -0.78, 0.06, 0.025, 0.5, 0.025); garras(a, os, -1.07, 0.08, 4, 0.025); return a; });
+        return { head, arms }; },
+      // BAÚ MÍMICO (gosma): baú de tesouro com dentes, um olho vermelho lá dentro, patas pretas e braços de lâmina
+      gosma(b, L) { const ma = '#3a2418', fe = '#1c1a22', ou = '#c99a3a', ve = '#8a1a1a', de = '#f0ead8';
+        [[-0.3, 0.18], [0.3, 0.18], [-0.3, -0.2], [0.3, -0.2]].forEach(([x, z]) => perna(b, L, x, 0.36, z, l => { P(l, 'cil', fe, 0, -0.17, 0, 0.035, 0.34, 0.035); [-1, 1].forEach(k => P(l, 'cone', fe, k * 0.03, -0.34, 0.04, 0.015, 0.09, 0.015, 1.8, 0, 0)); }));
+        P(b, 'caixa', ma, 0, 0.58, 0, 0.9, 0.46, 0.62); [-0.3, 0.3].forEach(x => P(b, 'caixa', fe, x, 0.58, 0, 0.07, 0.48, 0.64)); P(b, 'caixa', ou, 0, 0.81, 0.315, 0.92, 0.04, 0.02);
+        P(b, 'caixa', ve, 0, 0.82, 0, 0.82, 0.03, 0.54); for (let k = 0; k < 8; k++) P(b, 'cone', de, -0.36 + k * 0.103, 0.87, 0.27, 0.025, 0.08, 0.025);
+        P(b, 'ico', '#f4f0e8', 0, 0.92, 0.02, 0.15, 0.15, 0.15); P(b, 'ico', '#d02020', 0, 0.94, 0.15, 0.07, 0.07, 0.03, 0, 0, 0, true); P(b, 'ico', '#100808', 0, 0.94, 0.175, 0.03, 0.045, 0.01);
+        const head = grp(b, 0, 0.83, -0.31); P(head, 'caixa', ma, 0, 0.1, 0.31, 0.92, 0.2, 0.64); [-0.3, 0.3].forEach(x => P(head, 'caixa', fe, x, 0.1, 0.31, 0.07, 0.22, 0.66)); P(head, 'caixa', ou, 0, 0.0, 0.63, 0.92, 0.04, 0.02); P(head, 'caixa', ou, 0, 0.04, 0.635, 0.12, 0.14, 0.04);
+        for (let k = 0; k < 8; k++) P(head, 'cone', de, -0.36 + k * 0.103, -0.03, 0.58, 0.025, 0.08, 0.025, Math.PI, 0, 0); head.rotation.x = -0.35;
+        const arms = [-1, 1].map(s => { const a = grp(b, s * 0.47, 0.62, 0.05); P(a, 'cil', fe, 0, -0.1, 0, 0.03, 0.2, 0.03); P(a, 'cone', '#c8ccd6', 0, -0.38, 0.04, 0.035, 0.4, 0.012, Math.PI, 0, 0); a.rotation.z = s * 0.4; return a; });
+        return { head, arms }; } }; })();
   function fera(tipo) { const g = grp(world); const b = grp(g); const L = []; let head = null, arms = [];
     const leg = (x, z, h, w, c) => { const l = grp(b, x, h, z); part(l, CYL, c, 0, -h / 2, 0, w, h, w); L.push(l); };
-    if (tipo === 'lobo') { const c = '#a8b0c0', c2 = '#eef2f8';
+    if (NOVAS_FERAS[tipo]) { const r = NOVAS_FERAS[tipo](b, L); head = r.head; arms = r.arms || []; }
+    else if (tipo === 'lobo') { const c = '#a8b0c0', c2 = '#eef2f8';
       part(b, SPH, c, 0, 0.62, 0, 0.3, 0.29, 0.6, 0.04); part(b, SPH, c2, 0, 0.52, 0.18, 0.24, 0.22, 0.38);
       head = grp(b, 0, 0.86, 0.6); part(head, SPH, c, 0, 0, 0, 0.22, 0.2, 0.24, 0.04); part(head, CONE, c2, 0, -0.05, 0.27, 0.1, 0.26, 0.09).rotation.x = Math.PI / 2; part(head, SPH, '#1a1a22', 0, -0.03, 0.4, 0.04, 0.035, 0.035);
       [-1, 1].forEach(s => { part(head, CONE, c, s * 0.12, 0.21, -0.03, 0.07, 0.17, 0.05); part(head, SPH, '#ffd23c', s * 0.1, 0.05, 0.19, 0.035, 0.035, 0.02, 0, true); });
@@ -8206,11 +8284,11 @@ window.SkeletonUtils = { clone, retarget, retargetClip };
   { const ex = GBX + Math.cos(ENTRA) * 19, ez = GBZ + Math.sin(ENTRA) * 19, dx = ex - GTX, dz = ez - GTZ, L = Math.hypot(dx, dz); const g = grp(world, (ex + GTX) / 2, 0, (ez + GTZ) / 2); g.rotation.y = Math.atan2(dx, dz);
     const t = new T3.Mesh(new T3.PlaneGeometry(2.4, L + 2), new T3.MeshToonMaterial({ color: '#e0c080', gradientMap: GRAD })); t.rotation.x = -Math.PI / 2; t.position.y = 0.011; t.receiveShadow = true; g.add(t); }
   { const R = rng(55); for (let i = 0; i < 16; i++) { const a = R() * 6.28, r = 3 + R() * 9; solta('goblin', GBX + Math.cos(a) * r, GBZ + Math.sin(a) * r); } }
-  SABER.push({ x: GBX + Math.cos(ENTRA) * 12, y: 1.8, z: GBZ + Math.sin(ENTRA) * 12, t: 'Goblins andam em bando: golpes em área (Pólvora, Raio) acertam vários.' });
+  SABER.push({ x: GBX + Math.cos(ENTRA) * 12, y: 1.8, z: GBZ + Math.sin(ENTRA) * 12, t: 'Aliens Ossudos andam em bando: golpes em área (Pólvora, Raio) acertam vários.' });
   // ---------- MASMORRA DAS PROFUNDEZAS (caverna com 7 fases) ----------
   const MX = -2000, MM_R = 11, MM_DZ = 32, MM_N = 7, MM_ENT = { x: FO(-60, -6)[0], z: FO(-60, -6)[1] };
   const MM_FASES = [['aranha', 6], ['esqueleto', 5], ['cogumelo', 5], ['gosma', 6], ['troll', 2], ['espectro', 4], ['dragao', 1]];
-  const MM_NOMES = ['Ninho das Aranhas', 'Cripta dos Esqueletos', 'Jardim de Fungos', 'Lago de Cristal', 'Toca dos Trolls', 'Salão dos Espectros', 'Covil do Dragão'];
+  const MM_NOMES = ['Ninho das Aranhas', 'Cripta dos Esqueletos', 'Jardim de Fungos', 'Lago de Cristal', 'Toca das Feras de Rocha', 'Salão dos Espectros', 'Covil do Dragão'];
   const MM_COR = ['#a05aff', '#5af0ff', '#9aff5a', '#5ad8ff', '#ffb020', '#7a9aff', '#ff5a2a'];
   const mmCentro = k => ({ x: MX, z: -k * MM_DZ });
   const MM = { feras: [], portoes: [], aberto: [], saidaFim: null };
@@ -8843,7 +8921,7 @@ window.SkeletonUtils = { clone, retarget, retargetClip };
     aventureiro: { nome: 'Aventureiro', r: 'comum', como: 'Chegar ao nível 10' },
     veterano: { nome: 'Veterano', r: 'raro', como: 'Chegar ao nível 30' },
     lenda: { nome: 'Lenda Viva', r: 'lendario', como: 'Chegar ao nível 60' },
-    lobos: { nome: 'Caçador de Lobos', r: 'comum', como: 'Derrotar 20 lobos' },
+    lobos: { nome: 'Caçador de Predadores', r: 'comum', como: 'Derrotar 20 Predadores Rubros' },
     javalis: { nome: 'Matador de Javalis', r: 'comum', como: 'Derrotar 10 javalis' },
     goblins: { nome: 'Exterminador de Goblins', r: 'raro', como: 'Derrotar 50 goblins' },
     heroi: { nome: 'Herói de Brumafria', r: 'raro', como: 'Completar a missão do Guarda Rodrik' },
@@ -10493,7 +10571,7 @@ const glowA = cv(128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 6
   const guardaNPC = { c: guarda, nome: 'Guarda Rodrik', x: GTX, z: GTZ, ry: 0, ry0: 0, acao: falaGuarda }; guarda.position.set(GTX, 0, GTZ); guarda.rotation.y = 0; NPCS.push(guardaNPC); COL.push({ t: 'c', x: GTX, z: GTZ, r: 0.45, npc: guardaNPC });
   const marcaTex = {}; function marcaT(t, cor) { return marcaTex[t] || (marcaTex[t] = canvasTex(96, 128, (x, w, h) => { x.font = '900 104px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 10; x.strokeStyle = '#3a2a10'; x.strokeText(t, w / 2, h / 2 + 6); x.fillStyle = cor; x.fillText(t, w / 2, h / 2 + 6); })); }
   const marcaG = new T3.Sprite(new T3.SpriteMaterial({ map: marcaT('!', '#ffd23c'), transparent: true, depthWrite: false, toneMapped: false })); marcaG.scale.set(0.45, 0.6, 1); world.add(marcaG);
-  function atualizaMG() { const el = $('missao-g'); const at = AR.mg.estado === 1 || AR.mg.estado === 2; el.hidden = !at; if (at) el.innerHTML = AR.mg.estado === 2 ? '<b>MISSÃO DO GUARDA</b>✅ Volte ao Guarda Rodrik (portão norte)' : `<b>MISSÃO DO GUARDA</b>👺 Goblins derrotados: ${AR.mg.n} / ${MG_META}`;
+  function atualizaMG() { const el = $('missao-g'); const at = AR.mg.estado === 1 || AR.mg.estado === 2; el.hidden = !at; if (at) el.innerHTML = AR.mg.estado === 2 ? '<b>MISSÃO DO GUARDA</b>✅ Volte ao Guarda Rodrik (portão norte)' : `<b>MISSÃO DO GUARDA</b>👽 Aliens derrotados: ${AR.mg.n} / ${MG_META}`;
     const tem = AR.mg.estado === 0 || AR.mg.estado === 2; marcaG.material.map = marcaT(AR.mg.estado === 2 ? '?' : '!', '#ffd23c'); marcaG.userData.on = tem; }
   function goblinMorto() { if (!AR.mg || AR.mg.estado !== 1) return; AR.mg.n++; if (AR.mg.n >= MG_META) { AR.mg.n = MG_META; AR.mg.estado = 2; setTimeout(() => aviso('✅ 50 goblins derrotados! Volte ao Guarda Rodrik no portão norte.', '#7ad87a'), 1200); } else if (AR.mg.n % 10 === 0) aviso('👺 ' + AR.mg.n + ' / ' + MG_META + ' goblins derrotados', '#ffd23c'); salvaAR(); atualizaMG(); }
   function falaGuarda() { const N = 'Guarda Rodrik', m = AR.mg;
@@ -10501,8 +10579,8 @@ const glowA = cv(128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 6
     if (m.estado === 2) { falar({ nome: N, falas: [{ n: N, t: 'Você derrotou 50 goblins?! Brumafria está bem mais segura agora.', v: 'rod06' }, { n: N, t: 'Aqui está sua recompensa: 300 moedas. O reino agradece, aventureiro!', v: 'rod07' }], fim: () => {
       AR.inv.moedas += 300; m.vezes = (m.vezes || 0) + 1; m.estado = 0; m.n = 0; salvaAR(); atualizaInv(); atualizaMG(); ganhaXp(500, true); numero(heroi.position, '+300 💰', '#ffd23c', 2.4); fx('luz', [heroi.position.x, 0, heroi.position.z], 0.8);
       som('missao_ok', 1, 1); aviso('🏆 Missão completa! +300 moedas e +500 XP', '#ffd23c'); if (m.vezes === 1) setTimeout(() => ganha('missao:goblins', 3, 'missão dos goblins'), 1500); } }); return; }
-    falar({ nome: N, falas: [m.vezes ? { n: N, t: 'Os goblins voltaram, aventureiro! Uma floresta inteira virou ninho deles aqui a leste.', v: 'rod02' } : { n: N, t: 'Alto aí! Sou o Rodrik, guarda do portão norte. Uma floresta inteira virou ninho de goblins aqui a leste.', v: 'rod01' }, { n: N, t: 'Eles roubam as galinhas, quebram as cercas e assustam as crianças da vila.', v: 'rod03' }, { n: N, t: 'Derrote 50 goblins na Floresta dos Goblins e eu te pago 300 moedas.', v: 'rod04' }],
-      escolhas: () => [{ t: '⚔️ <b>Aceitar missão</b><small>Derrotar 50 goblins na floresta a leste</small>', fn: () => { m.estado = 1; m.n = 0; salvaAR(); atualizaMG(); som('missao', 1, 1); aviso('⚔️ Missão aceita! Siga a trilha pro leste até a Floresta dos Goblins.', '#ffd23c'); } }, { t: 'Agora não', fn: null }] }); }
+    falar({ nome: N, falas: [m.vezes ? { n: N, t: 'Os goblins voltaram, aventureiro! Uma floresta inteira virou ninho deles aqui a leste.', v: 'rod02' } : { n: N, t: 'Alto aí! Sou o Rodrik, guarda do portão norte. Uma floresta inteira virou ninho de goblins aqui a leste.', v: 'rod01' }, { n: N, t: 'Eles roubam as galinhas, quebram as cercas e assustam as crianças da vila.', v: 'rod03' }, { n: N, t: 'Derrote 50 Aliens Ossudos na Floresta dos Aliens e eu te pago 300 moedas.', v: 'rod04' }],
+      escolhas: () => [{ t: '⚔️ <b>Aceitar missão</b><small>Derrotar 50 goblins na floresta a leste</small>', fn: () => { m.estado = 1; m.n = 0; salvaAR(); atualizaMG(); som('missao', 1, 1); aviso('⚔️ Missão aceita! Siga a trilha pro leste até a Floresta dos Aliens.', '#ffd23c'); } }, { t: 'Agora não', fn: null }] }); }
   function guardaFrame() { marcaG.visible = !!marcaG.userData.on && zona === 'vila' && !dentro; marcaG.position.set(GTX, 2.75 + Math.sin(gT * 3) * 0.1, GTZ); }
   atualizaMG();
   // ---------- TOBIAS, o caçador: missão da Masmorra ----------
@@ -10764,9 +10842,9 @@ const glowA = cv(128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 6
     bandidos: { npc: 'Dona Marta', tipo: 'bandido', meta: 15, moedas: 450, xp: 700, icone: '🗡️', titulo: 'BANDIDOS DA ESTRADA', dica: 'Eles só aparecem de NOITE, na beira da estrada.',
       falas: ['Ah, viajante! Bem-vindo à Pousada do Meio.', 'Toda noite uns bandidos encapuzados atacam quem passa pela estrada de Valdren.', 'Se você derrotar 15 deles, eu te pago bem. Eles só aparecem de noite!'],
       fim: ['Quinze bandidos?! A estrada vai ficar tranquila de novo.', 'Toma, é tudo que a pousada juntou: 450 moedas. Obrigada!'] },
-    lobos: { npc: 'Bento, o caçador', tipo: 'lobo', noite: true, meta: 10, moedas: 300, xp: 450, icone: '🐺', titulo: 'LOBOS DA NOITE', dica: 'Os lobos da noite rondam a estrada e o rio.',
-      falas: ['Psiu! Fala baixo... os lobos da noite estão perto.', 'Depois que o sol cai, a matilha desce pra estrada e pega quem passa.', 'Derrota 10 lobos da noite pra mim? Só aparecem depois que escurece.'],
-      fim: ['Dez lobos! Você é melhor que eu com o arco, hein.', 'Aqui sua parte: 300 moedas. Volta quando quiser caçar de novo.'] } };
+    lobos: { npc: 'Bento, o caçador', tipo: 'lobo', noite: true, meta: 10, moedas: 300, xp: 450, icone: '🐺', titulo: 'PREDADORES DA NOITE', dica: 'Os predadores da noite rondam a estrada e o rio.',
+      falas: ['Psiu! Fala baixo... os predadores da noite estão perto.', 'Depois que o sol cai, a matilha de predadores desce pra estrada e pega quem passa.', 'Derrota 10 predadores da noite pra mim? Só aparecem depois que escurece.'],
+      fim: ['Dez predadores! Você é melhor que eu com o arco, hein.', 'Aqui sua parte: 300 moedas. Volta quando quiser caçar de novo.'] } };
   AR.mq = AR.mq || {}; Object.keys(MQ).forEach(k => { AR.mq[k] = AR.mq[k] || { estado: 0, n: 0, vezes: 0 }; });
   var mqHud = document.createElement('div'); mqHud.id = 'missao-e'; mqHud.hidden = true; document.body.appendChild(mqHud);
   function mqAtualiza() { const at = Object.keys(MQ).filter(k => AR.mq[k].estado === 1 || AR.mq[k].estado === 2); mqHud.hidden = !at.length;
@@ -10787,7 +10865,7 @@ const glowA = cv(128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 6
   { const Rr = rng(5150); for (let i = 0; i < 18; i++) { const k = 40 + Math.floor(Rr() * (ESTRADA.length - 80)), c = ESTRADA[k]; if (Math.hypot(c[0] - VX, c[1] - VZ) < 70 || Math.hypot(c[0] - POUSADA[0], c[1] - POUSADA[1]) < 26) continue;
       const [lx, lz] = ladoEstrada(k), s = Rr() < 0.5 ? 1 : -1, d = 9 + Rr() * 14; const e = solta(i % 3 === 2 ? 'lobo' : 'bandido', c[0] + lx * s * d, c[1] + lz * s * d); e.noite = true; } }
   // ---------- MONTARIAS (slot próprio) ----------
-  var MONT = { lobo_neve: { nome: 'Lobo Gigante das Neves', base: 'lobo', esc: 1.9, vel: 1.9, preco: 1500, topo: 0.92, desc: 'Montaria: +90% de velocidade.' },
+  var MONT = { lobo_neve: { nome: 'Predador Rubro Gigante', base: 'lobo', esc: 1.9, vel: 1.9, preco: 1500, topo: 0.92, desc: 'Montaria: +90% de velocidade.' },
     javali_guerra: { nome: 'Javali de Guerra', base: 'javali', esc: 1.6, vel: 1.6, def: 15, preco: 2000, topo: 1.08, desc: 'Montaria: +60% de velocidade e +15% de defesa.', armadura: true },
     moto_astral: { nome: 'Moto Astral Azul', moto: 'astral', vel: 2.3, preco: 3000, desc: 'Montaria: +130% de velocidade. Flutua com energia azul.', sela: 0.3, c1: '#1c2c8a', c2: '#3a5ad8', neon: '#3ad8ff', metal: '#c8d4ec' },
     moto_sombra: { nome: 'Moto Astral Sombra', moto: 'astral', vel: 2.4, preco: 3500, desc: 'Montaria: +140% de velocidade. Preta com energia dourada.', sela: 0.3, c1: '#121218', c2: '#2a2a34', neon: '#ffc23a', metal: '#3a3a48' },
@@ -10910,12 +10988,12 @@ const glowA = cv(128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 6
   const CAL_SZ = { golem: 0.5, dragao: 0.45, troll: 0.7, morcego: 0.55, aranha: 0.85 };
   const CAL_COR = { elite: '#ffb030', raro: '#ff3aff', mini: '#ff6a3a', boss: '#ff2a2a', super: '#b030ff' };
   const DGS = [
-    { id: 'ratos', nome: 'Toca dos Ratos', nv: 1, cor: '#4a3a24', fog: '#1a140c', luz: '#ffb070', pool: ['rato', 'goblin'], elite: 'goblin', mini: ['goblin', 'Narigão, o Chefe Goblin'], boss: ['rato', 'Rei Rato Pestilento'], raro: ['rato', 'Rato Dourado'] },
+    { id: 'ratos', nome: 'Toca dos Ratos', nv: 1, cor: '#4a3a24', fog: '#1a140c', luz: '#ffb070', pool: ['rato', 'goblin'], elite: 'goblin', mini: ['goblin', 'Narigão, o Chefe Alien'], boss: ['rato', 'Rei Rato Pestilento'], raro: ['rato', 'Rato Dourado'] },
     { id: 'cripta', nome: 'Cripta dos Ossos', nv: 10, cor: '#3a3a44', fog: '#0e0e16', luz: '#8aa8ff', pool: ['esqueleto', 'espectro'], elite: 'esqueleto', mini: ['espectro', 'Viúva Lamentosa'], boss: ['esqueleto', 'Lich Morrighan'], raro: ['esqueleto', 'Cavaleiro Sem Cabeça'] },
-    { id: 'aranhas', nome: 'Ninho das Aranhas', nv: 20, cor: '#2a3020', fog: '#0c120a', luz: '#9aff6a', pool: ['aranha', 'cogumelo'], elite: 'aranha', mini: ['cogumelo', 'Fungo Rei'], boss: ['aranha', 'Rainha Aracna'], raro: ['aranha', 'Aranha de Cristal'] },
-    { id: 'bandidos', nome: 'Forte dos Bandidos', nv: 30, cor: '#5a4a34', fog: '#1a120a', luz: '#ff9a4a', pool: ['bandido', 'lobo'], elite: 'bandido', mini: ['lobo', 'Lobo de Guerra'], boss: ['bandido', 'Barão Sangrento'], raro: ['bandido', 'Assassino Fantasma'] },
-    { id: 'cristal', nome: 'Caverna de Cristal', nv: 45, cor: '#2a3a5a', fog: '#0a1428', luz: '#6ae8ff', pool: ['gosma', 'aranha'], elite: 'gosma', mini: ['golem', 'Guardião de Cristal'], boss: ['golem', 'Golem Ancião'], raro: ['gosma', 'Gosma Prismática'] },
-    { id: 'trolls', nome: 'Fortaleza dos Trolls', nv: 60, cor: '#4a4034', fog: '#140e08', luz: '#ffc86a', pool: ['javali', 'troll'], elite: 'troll', mini: ['javali', 'Javali Couraçado'], boss: ['troll', 'Grommash, o Rei Troll'], raro: ['troll', 'Troll Albino'] },
+    { id: 'aranhas', nome: 'Ninho das Aranhas', nv: 20, cor: '#2a3020', fog: '#0c120a', luz: '#9aff6a', pool: ['aranha', 'cogumelo'], elite: 'aranha', mini: ['cogumelo', 'Ciclope Rei do Pântano'], boss: ['aranha', 'Rainha Aracna'], raro: ['aranha', 'Aranha de Cristal'] },
+    { id: 'bandidos', nome: 'Forte dos Bandidos', nv: 30, cor: '#5a4a34', fog: '#1a120a', luz: '#ff9a4a', pool: ['bandido', 'lobo'], elite: 'bandido', mini: ['lobo', 'Predador de Guerra'], boss: ['bandido', 'Barão Sangrento'], raro: ['bandido', 'Assassino Fantasma'] },
+    { id: 'cristal', nome: 'Caverna de Cristal', nv: 45, cor: '#2a3a5a', fog: '#0a1428', luz: '#6ae8ff', pool: ['gosma', 'aranha'], elite: 'gosma', mini: ['golem', 'Guardião de Cristal'], boss: ['golem', 'Golem Ancião'], raro: ['gosma', 'Mímico Dourado'] },
+    { id: 'trolls', nome: 'Fortaleza das Feras de Rocha', nv: 60, cor: '#4a4034', fog: '#140e08', luz: '#ffc86a', pool: ['javali', 'troll'], elite: 'troll', mini: ['javali', 'Javali Couraçado'], boss: ['troll', 'Grommash, o Rei das Rochas'], raro: ['troll', 'Fera de Rocha Albina'] },
     { id: 'sombras', nome: 'Abismo das Sombras', nv: 75, cor: '#241a34', fog: '#08040e', luz: '#c46aff', pool: ['espectro', 'esqueleto', 'lobo'], elite: 'espectro', mini: ['esqueleto', 'Carrasco do Abismo'], boss: ['espectro', 'O Ceifador'], raro: ['espectro', 'Sombra Faminta'] },
     { id: 'trono', nome: 'Trono do Dragão', nv: 90, cor: '#4a1a10', fog: '#1a0602', luz: '#ff6a2a', pool: ['troll', 'esqueleto', 'gosma'], elite: 'troll', mini: ['dragao', 'Dragonete Vermelho'], boss: ['dragao', 'Ignarok, Dragão Ancestral'], raro: ['dragao', 'Dragão Albino'] },
     { id: 'vazio', nome: 'Vazio Eterno (secreto)', nv: 100, secreto: 'trono', cor: '#100818', fog: '#000000', luz: '#ff3aff', pool: ['espectro', 'troll', 'aranha', 'esqueleto'], elite: 'troll', mini: ['dragao', 'Arauto do Vazio'], boss: ['golem', 'O Devorador de Mundos'], raro: ['espectro', 'Eco do Rei'], superboss: true }];
@@ -17491,7 +17569,7 @@ const ArcaneWingSystem = (function () {
     }
   ];
   // nomes que aparecem pro jogador para cada alvo das missões
-  const HIST_ALVOS = { circulo_runico_praca: { INTERACT: 'Concentrar mana no Círculo Rúnico', ic: '🔵' }, guardiao_treino: { KILL: 'Derrotar o Guardião de Treino', ic: '🗿' }, praca: { REACH: 'Ir até a Praça dos Aventureiros (na capital)' }, santuario: { REACH: 'Chegar ao Santuário da Praça' }, mestre_kaelen: { TALK: 'Falar com o Mestre Kaelen' }, mestre_ryuken: { TALK: 'Falar com o Mestre Ryuken' }, lobo: { KILL: 'Derrotar Lobos da neve' }, javali: { KILL: 'Derrotar Javalis' }, forja: { INTERACT: 'Visitar a Forja da vila' } };
+  const HIST_ALVOS = { circulo_runico_praca: { INTERACT: 'Concentrar mana no Círculo Rúnico', ic: '🔵' }, guardiao_treino: { KILL: 'Derrotar o Guardião de Treino', ic: '🗿' }, praca: { REACH: 'Ir até a Praça dos Aventureiros (na capital)' }, santuario: { REACH: 'Chegar ao Santuário da Praça' }, mestre_kaelen: { TALK: 'Falar com o Mestre Kaelen' }, mestre_ryuken: { TALK: 'Falar com o Mestre Ryuken' }, lobo: { KILL: 'Derrotar Predadores Rubros' }, javali: { KILL: 'Derrotar Javalis' }, forja: { INTERACT: 'Visitar a Forja da vila' } };
   // o que cada "unlockFeature" libera
   const HIST_LIBERA = {
     MODO_BATALHA_1: { nome: '⚡ Modo de Batalha I', fn: () => { AR.bmLib = AR.bmLib || [0, 0, 0]; AR.bmLib[0] = 1; } }

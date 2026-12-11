@@ -45,9 +45,9 @@
     bandidos: { npc: 'Dona Marta', tipo: 'bandido', meta: 15, moedas: 450, xp: 700, icone: '🗡️', titulo: 'BANDIDOS DA ESTRADA', dica: 'Eles só aparecem de NOITE, na beira da estrada.',
       falas: ['Ah, viajante! Bem-vindo à Pousada do Meio.', 'Toda noite uns bandidos encapuzados atacam quem passa pela estrada de Valdren.', 'Se você derrotar 15 deles, eu te pago bem. Eles só aparecem de noite!'],
       fim: ['Quinze bandidos?! A estrada vai ficar tranquila de novo.', 'Toma, é tudo que a pousada juntou: 450 moedas. Obrigada!'] },
-    lobos: { npc: 'Bento, o caçador', tipo: 'lobo', noite: true, meta: 10, moedas: 300, xp: 450, icone: '🐺', titulo: 'LOBOS DA NOITE', dica: 'Os lobos da noite rondam a estrada e o rio.',
-      falas: ['Psiu! Fala baixo... os lobos da noite estão perto.', 'Depois que o sol cai, a matilha desce pra estrada e pega quem passa.', 'Derrota 10 lobos da noite pra mim? Só aparecem depois que escurece.'],
-      fim: ['Dez lobos! Você é melhor que eu com o arco, hein.', 'Aqui sua parte: 300 moedas. Volta quando quiser caçar de novo.'] } };
+    lobos: { npc: 'Bento, o caçador', tipo: 'lobo', noite: true, meta: 10, moedas: 300, xp: 450, icone: '🐺', titulo: 'PREDADORES DA NOITE', dica: 'Os predadores da noite rondam a estrada e o rio.',
+      falas: ['Psiu! Fala baixo... os predadores da noite estão perto.', 'Depois que o sol cai, a matilha de predadores desce pra estrada e pega quem passa.', 'Derrota 10 predadores da noite pra mim? Só aparecem depois que escurece.'],
+      fim: ['Dez predadores! Você é melhor que eu com o arco, hein.', 'Aqui sua parte: 300 moedas. Volta quando quiser caçar de novo.'] } };
   AR.mq = AR.mq || {}; Object.keys(MQ).forEach(k => { AR.mq[k] = AR.mq[k] || { estado: 0, n: 0, vezes: 0 }; });
   var mqHud = document.createElement('div'); mqHud.id = 'missao-e'; mqHud.hidden = true; document.body.appendChild(mqHud);
   function mqAtualiza() { const at = Object.keys(MQ).filter(k => AR.mq[k].estado === 1 || AR.mq[k].estado === 2); mqHud.hidden = !at.length;
@@ -68,7 +68,7 @@
   { const Rr = rng(5150); for (let i = 0; i < 18; i++) { const k = 40 + Math.floor(Rr() * (ESTRADA.length - 80)), c = ESTRADA[k]; if (Math.hypot(c[0] - VX, c[1] - VZ) < 70 || Math.hypot(c[0] - POUSADA[0], c[1] - POUSADA[1]) < 26) continue;
       const [lx, lz] = ladoEstrada(k), s = Rr() < 0.5 ? 1 : -1, d = 9 + Rr() * 14; const e = solta(i % 3 === 2 ? 'lobo' : 'bandido', c[0] + lx * s * d, c[1] + lz * s * d); e.noite = true; } }
   // ---------- MONTARIAS (slot próprio) ----------
-  var MONT = { lobo_neve: { nome: 'Lobo Gigante das Neves', base: 'lobo', esc: 1.9, vel: 1.9, preco: 1500, topo: 0.92, desc: 'Montaria: +90% de velocidade.' },
+  var MONT = { lobo_neve: { nome: 'Predador Rubro Gigante', base: 'lobo', esc: 1.9, vel: 1.9, preco: 1500, topo: 0.92, desc: 'Montaria: +90% de velocidade.' },
     javali_guerra: { nome: 'Javali de Guerra', base: 'javali', esc: 1.6, vel: 1.6, def: 15, preco: 2000, topo: 1.08, desc: 'Montaria: +60% de velocidade e +15% de defesa.', armadura: true },
     moto_astral: { nome: 'Moto Astral Azul', moto: 'astral', vel: 2.3, preco: 3000, desc: 'Montaria: +130% de velocidade. Flutua com energia azul.', sela: 0.3, c1: '#1c2c8a', c2: '#3a5ad8', neon: '#3ad8ff', metal: '#c8d4ec' },
     moto_sombra: { nome: 'Moto Astral Sombra', moto: 'astral', vel: 2.4, preco: 3500, desc: 'Montaria: +140% de velocidade. Preta com energia dourada.', sela: 0.3, c1: '#121218', c2: '#2a2a34', neon: '#ffc23a', metal: '#3a3a48' },
