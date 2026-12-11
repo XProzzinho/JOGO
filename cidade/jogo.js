@@ -252,7 +252,10 @@
   const RANK_CAC = () => S.rank || '?';
   const rankPortal = r => r === 'SSS' || r === 'SS' ? 'S' : r === 'F' || r === 'E' || r === '?' ? 'D' : r;
   const xpPara = nv => Math.round(80 * Math.pow(nv, 1.45));
-  const status = () => { const k = S.rank ? CL(S.rank)[3] : 1; return { hp: Math.round((100 + S.nv * 22) * k), mp: Math.round((60 + S.nv * 6) * k), atk: (12 + S.nv * 3.2) * k }; };
+  S.attr = S.attr || { str: 10, agi: 10, int: 10 }; if (S.pontos == null) S.pontos = 5; S.inv = S.inv || { pocao: 3, mana: 2, chave: 1, adaga: 1, manto: 1 }; S.chat = S.chat || [];
+  const EV = new EventTarget(); const emite = (n, d) => EV.dispatchEvent(new CustomEvent(n, { detail: d }));
+  const status = () => { const k = S.rank ? CL(S.rank)[3] : 1, a = S.attr, eqA = S.inv.adaga ? 15 : 0, eqG = S.inv.manto ? 12 : 0;
+    return { hp: Math.round((100 + S.nv * 22) * k), mp: Math.round((60 + S.nv * 6 + (a.int - 10) * 4) * k), atk: (12 + S.nv * 3.2 + (a.str - 10) * 1.5 + eqA) * k, agi: a.agi + eqG }; };
 
   // ---------------- CAÇADOR (modelo 3D KayKit, com fallback) ----------------
   const jog = { g: grp(scene, 0, 0, 0), ry: 0, hp: 100, mp: 60, atkT: 9, combo: 0, dashT: 0, invT: 0, skillCd: 0, dashCd: 0, morto: false, emDG: false, vel: 0 };
@@ -391,9 +394,9 @@
       if (POR.some(p => Math.hypot(p.d.x - x, p.d.z - z) < 30)) continue; if (Math.hypot(jog.g.position.x - x, jog.g.position.z - z) < 12) continue; return [x, z, ry]; } return [0, 0, 0]; }
   function sorteiaRank() { let t = ORDEM.reduce((a, k) => a + RANKS[k].peso, 0) * Math.random(); for (const k of ORDEM) { t -= RANKS[k].peso; if (t <= 0) return k; } return 'D'; }
   function novoPortal(rank, idade, aviso) { const [x, z, ry] = lugarLivre(); const agora = Date.now(); const d = { id: ++S.seq, rank: rank || sorteiaRank(), x, z, ry, nasce: agora - (idade || 0), quebra: agora - (idade || 0) + DIA, estado: 'aberto' };
-    S.portais.push(d); salva(); const p = criaPortalVisual(d); if (aviso !== false) { sistema(`Um <b>portal de Classe ${d.rank}</b> apareceu na cidade! Feche ele em 24 horas ou haverá uma <b>quebra de dungeon</b>.`, d.rank === 'S' || d.rank === 'A', '🌀 NOVO PORTAL'); particulas(x, 3, z, RANKS[d.rank].cor, 30, 6, 1); } return p; }
+    S.portais.push(d); salva(); const p = criaPortalVisual(d); if (aviso !== false) setTimeout(() => emite('portal', d), 0); if (aviso !== false) { sistema(`Um <b>portal de Classe ${d.rank}</b> apareceu na cidade! Feche ele em 24 horas ou haverá uma <b>quebra de dungeon</b>.`, d.rank === 'S' || d.rank === 'A', '🌀 NOVO PORTAL'); particulas(x, 3, z, RANKS[d.rank].cor, 30, 6, 1); } return p; }
   function tiraPortal(p) { scene.remove(p.g); POR.splice(POR.indexOf(p), 1); S.portais = S.portais.filter(d => d !== p.d); salva(); if (p.d.teste) setTimeout(portalTeste, 3000); }
-  function quebraPortal(p) { p.d.estado = 'quebrado'; salva(); const R = RANKS[p.d.rank]; tremor = 0.9; particulas(p.d.x, 3, p.d.z, R.cor, 50, 9, 1.4, 1); onda(p.d.x, p.d.z, R.cor, 14); p.disco.material.uniforms.uQ.value = 1;
+  function quebraPortal(p) { p.d.estado = 'quebrado'; salva(); emite('quebra', p.d); const R = RANKS[p.d.rank]; tremor = 0.9; particulas(p.d.x, 3, p.d.z, R.cor, 50, 9, 1.4, 1); onda(p.d.x, p.d.z, R.cor, 14); p.disco.material.uniforms.uQ.value = 1;
     sistema(`<b>QUEBRA DE DUNGEON!</b> O portal de Classe ${p.d.rank} não foi fechado a tempo. Os monstros estão destruindo a cidade!`, true, '🚨 EMERGÊNCIA');
     for (let i = 0; i < R.n; i++) { const a = i / R.n * 6.28, t = R.tipos[i % R.tipos.length]; const m = criaMonstro(t, p.d.rank, p.d.x + Math.cos(a) * 3, p.d.z + Math.sin(a) * 3, { quebra: true }); m.portal = p.d.id; }
     const ch = criaMonstro(R.tipos[0], p.d.rank, p.d.x, p.d.z + 2, { quebra: true, chefe: true }); ch.portal = p.d.id; TRANS.forEach(c => { c.parado = Math.hypot(c.x - p.d.x, c.z - p.d.z) < 80; }); }
@@ -423,7 +426,7 @@
     if (DG.onda <= 3) { const n = Math.ceil(R.n * (0.5 + DG.onda * 0.25)); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = 8 + Math.random() * 20; const m = criaMonstro(R.tipos[Math.floor(Math.random() * R.tipos.length)], DG.portal.d.rank, cx + Math.cos(a) * r, cz + Math.sin(a) * r - 6, { dg: true }); m.g.position.y = y; } sistema(`Onda ${DG.onda} de 3`, false, '⚔ DUNGEON'); }
     else if (DG.onda === 4) { const m = criaMonstro(R.tipos[0], DG.portal.d.rank, cx, cz - 14, { dg: true, chefe: true }); m.g.position.y = y; sistema(`<b>CHEFE:</b> ${R.chefe}`, true, '☠ CHEFE DA DUNGEON'); tremor = 0.5; }
     else { const s = grp(scene, cx, y, cz - 18); const an = new T.Mesh(new T.TorusGeometry(1.8, 0.15, 8, 40), new T.MeshBasicMaterial({ color: '#58c8ff' })); an.position.y = 2.2; s.add(an); const dc = new T.Mesh(new T.CircleGeometry(1.7, 40), discoMat('#58c8ff')); dc.position.y = 2.2; s.add(dc); DG.saida = { g: s, dc };
-      sistema('Dungeon <b>completa</b>! Um portal de saída apareceu.', false, '✅ PORTAL FECHADO'); ganhaXp(Math.round(200 * R.mult)); S.moedas += Math.round(100 * R.mult); salva(); } }
+      sistema('Dungeon <b>completa</b>! Um portal de saída apareceu. Você ganhou <b>1 Poção</b> e <b>1 Pedra de Mana</b>.', false, '✅ PORTAL FECHADO'); S.inv.pocao = (S.inv.pocao || 0) + 1; S.inv.mana = (S.inv.mana || 0) + 1; emite('dgfim', R.nome); ganhaXp(Math.round(200 * R.mult)); S.moedas += Math.round(100 * R.mult); salva(); } }
   function saiDG(limpou) { fade(() => { const p = DG.portal; DG.ativo = false; jog.emDG = false; DG.g.visible = false; cidade.visible = true; POR.forEach(q => q.g.visible = true); MON.slice().forEach(m => { if (m.dg && !m.sombra) remove(m); else m.g.visible = true; });
       if (DG.saida) { scene.remove(DG.saida.g); DG.saida = null; } jog.g.position.copy(jog.posCidade || new T.Vector3()); jog.g.position.x += 4; jog.g.position.y = 0;
       AMIGOS().forEach((m, i) => { m.dg = false; m.g.position.set(jog.g.position.x - 1.5 - i, 0, jog.g.position.z - 1.5); });
@@ -432,7 +435,7 @@
     if (DG.saida) { DG.saida.dc.material.uniforms.uT.value += dt; if (Math.hypot(jog.g.position.x - DG.saida.g.position.x, jog.g.position.z - DG.saida.g.position.z) < 2.2) saiDG(true); } }
 
   // ---------------- JOGADOR: vida, xp, combate ----------------
-  function ganhaXp(n) { S.xp += n; let subiu = false; while (S.xp >= xpPara(S.nv)) { S.xp -= xpPara(S.nv); S.nv++; subiu = true; } if (subiu) { const st = status(); jog.hp = st.hp; jog.mp = st.mp; sistema(`Você subiu para o <b>nível ${S.nv}</b>!`, false, '⬆ LEVEL UP'); verificaMetas(); particulas(jog.g.position.x, jog.g.position.y + 1, jog.g.position.z, '#58c8ff', 30, 5, 1); } salva(); }
+  function ganhaXp(n) { S.xp += n; let subiu = false; while (S.xp >= xpPara(S.nv)) { S.xp -= xpPara(S.nv); S.nv++; S.pontos = (S.pontos || 0) + 5; subiu = true; } if (subiu) emite('nivel', S.nv); if (subiu) { const st = status(); jog.hp = st.hp; jog.mp = st.mp; sistema(`Você subiu para o <b>nível ${S.nv}</b>!`, false, '⬆ LEVEL UP'); verificaMetas(); particulas(jog.g.position.x, jog.g.position.y + 1, jog.g.position.z, '#58c8ff', 30, 5, 1); } salva(); }
   function danoJogador(d) { if (jog.morto || jog.invT > 0) return; jog.hp -= d; numero(jog.g.position.x, jog.g.position.y + 2.2, jog.g.position.z, '-' + Math.round(d), '#ff5a6a'); $('vinheta').style.boxShadow = 'inset 0 0 120px rgba(255,30,60,.55)'; setTimeout(() => { $('vinheta').style.boxShadow = 'inset 0 0 120px rgba(255,30,60,0)'; }, 250);
     if (jog.hp <= 0) { jog.morto = true; toca('Death_A', 0.1); sistema('Você caiu em combate...', true, '☠'); setTimeout(() => { const st = status(); jog.hp = st.hp; jog.mp = st.mp; jog.morto = false; toca('Idle_A', 0); if (DG.ativo) saiDG(false); S.moedas = Math.floor(S.moedas * 0.9); salva(); sistema('Você acordou no hospital da Associação dos Caçadores.', false); }, 3000); } }
   function alvosNaFrente(r, arco) { const p = jog.g.position; return MON.filter(m => !m.morto && !m.sombra && m.dg === jog.emDG && m.g.visible).filter(m => { const dx = m.g.position.x - p.x, dz = m.g.position.z - p.z, d = Math.hypot(dx, dz); if (d > r + m.raio) return false; const a = Math.atan2(dx, dz); return Math.abs(Math.atan2(Math.sin(a - jog.ry), Math.cos(a - jog.ry))) < arco; }); }
@@ -440,7 +443,7 @@
   function atacar() { if (jog.morto || jog.atkT < 0.28) return; mira(); jog.combo = jog.atkT < 0.8 ? (jog.combo % 3) + 1 : 1; jog.atkT = 0; const st = status(), p = jog.g.position;
     const a = ANI.a.Throw; if (a) { if (ANI.atual) ANI.atual.fadeOut(0.05); a.reset().setEffectiveTimeScale(ANIMS.some(c => c.name === 'Roll') ? 1.8 : 2.2).fadeIn(0.04).play(); ANI.atual = a; }
     corte(p.x + Math.sin(jog.ry) * 1.1, p.y + 1.1 + (jog.combo === 2 ? 0.2 : 0), p.z + Math.cos(jog.ry) * 1.1, jog.ry, jog.combo === 3 ? '#b46aff' : '#8ad8ff', jog.combo === 3 ? 2.2 : 1.6);
-    alvosNaFrente(jog.combo === 3 ? 3.2 : 2.6, 1.1).forEach(m => { const cr = Math.random() < 0.15; danoMonstro(m, st.atk * (jog.combo === 3 ? 1.8 : 1) * (cr ? 2 : 1), cr); }); bip(500 + jog.combo * 120); }
+    alvosNaFrente(jog.combo === 3 ? 3.2 : 2.6, 1.1).forEach(m => { const cr = Math.random() < 0.15 + (st.agi - 10) * 0.002; danoMonstro(m, st.atk * (jog.combo === 3 ? 1.8 : 1) * (cr ? 2 : 1), cr); }); bip(500 + jog.combo * 120); }
   function dash() { if (jog.morto || jog.dashCd > 0) return; jog.dashCd = 1.2; jog.dashT = 0.2; jog.invT = 0.35; const p = jog.g.position; particulas(p.x, p.y + 1, p.z, '#58c8ff', 10, 2, 0.4); const r = ANI.a.Roll; if (r) { if (ANI.atual) ANI.atual.fadeOut(0.05); r.reset().setEffectiveTimeScale(2.2).fadeIn(0.05).play(); ANI.atual = r; jog.atkT = 0; } }
   function habilidade() { if (jog.morto || jog.skillCd > 0 || jog.mp < 20) { if (jog.mp < 20) sistema('Mana insuficiente.', false); return; } jog.mp -= 20; jog.skillCd = 5; const p = jog.g.position, st = status(); onda(p.x, p.z, '#b46aff', 8); for (let i = 0; i < 4; i++) setTimeout(() => corte(p.x, p.y + 1, p.z, jog.ry + i * 1.6, '#b46aff', 3.2), i * 70);
     MON.filter(m => !m.morto && !m.sombra && m.dg === jog.emDG && Math.hypot(m.g.position.x - p.x, m.g.position.z - p.z) < 4.5 + m.raio).forEach(m => danoMonstro(m, st.atk * 2.6, true)); tremor = 0.3; const a = ANI.a.Use_Item || ANI.a.Throw; if (a) { if (ANI.atual) ANI.atual.fadeOut(0.05); a.reset().setEffectiveTimeScale(1.6).fadeIn(0.05).play(); ANI.atual = a; jog.atkT = 0; } }
@@ -451,7 +454,7 @@
 
   // ---------------- CONTROLES ----------------
   let camYaw = 0, camPitch = 0.42, camDist = 8; const K = {}; const joy = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
-  addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'KeyJ' || e.code === 'Space') atacar(); if (e.code === 'KeyK' || e.code === 'ShiftLeft') dash(); if (e.code === 'KeyL') habilidade(); if (e.code === 'KeyE') { if (essenciaPerto()) erguer(); else if (portalPerto()) entraDG(portalPerto()); } });
+  addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; K[e.code] = true; if (e.code === 'KeyJ' || e.code === 'Space') atacar(); if (e.code === 'KeyK' || e.code === 'ShiftLeft') dash(); if (e.code === 'KeyL') habilidade(); if (e.code === 'KeyE') { if (essenciaPerto()) erguer(); else if (portalPerto()) entraDG(portalPerto()); } });
   addEventListener('keyup', e => { K[e.code] = false; });
   const jb = $('joyBase'), jbola = $('joyBola');
   $('joy').addEventListener('touchstart', e => { const t = e.changedTouches[0]; joy.id = t.identifier; joy.ox = t.clientX; joy.oy = t.clientY; jb.style.display = 'block'; jb.style.left = (t.clientX - 60) + 'px'; jb.style.top = (t.clientY - 60) + 'px'; e.preventDefault(); }, { passive: false });
@@ -652,7 +655,7 @@
     let mx = joy.x, mz = joy.y; if (K.KeyW || K.ArrowUp) mz -= 1; if (K.KeyS || K.ArrowDown) mz += 1; if (K.KeyA || K.ArrowLeft) mx -= 1; if (K.KeyD || K.ArrowRight) mx += 1; const mag = Math.min(1, Math.hypot(mx, mz));
     jog.atkT += dt; jog.dashCd -= dt; jog.skillCd -= dt; jog.invT -= dt; jog.mp = Math.min(st.mp, jog.mp + dt * 2.5); if (!jog.morto) jog.hp = Math.min(st.hp, jog.hp + dt * (jog.emDG ? 0.5 : 2));
     if (!jog.morto) { if (jog.dashT > 0) { jog.dashT -= dt; p.x += Math.sin(jog.ry) * 30 * dt; p.z += Math.cos(jog.ry) * 30 * dt; }
-      else if (mag > 0.08 && jog.atkT > 0.3) { const ang = Math.atan2(mx, mz) + camYaw; jog.ry += Math.atan2(Math.sin(ang - jog.ry), Math.cos(ang - jog.ry)) * Math.min(1, dt * 12); const v = mag > 0.75 ? 7.5 : 3.2 * (mag / 0.75) + 1; p.x += Math.sin(ang) * v * mag * dt; p.z += Math.cos(ang) * v * mag * dt; jog.vel = v * mag; } else jog.vel = 0;
+      else if (mag > 0.08 && jog.atkT > 0.3) { const ang = Math.atan2(mx, mz) + camYaw; jog.ry += Math.atan2(Math.sin(ang - jog.ry), Math.cos(ang - jog.ry)) * Math.min(1, dt * 12); const v = (1 + (st.agi - 10) * 0.004) * (mag > 0.75 ? 7.5 : 3.2 * (mag / 0.75) + 1); p.x += Math.sin(ang) * v * mag * dt; p.z += Math.cos(ang) * v * mag * dt; jog.vel = v * mag; } else jog.vel = 0;
       if (jog.emDG) limitaDG(p); else if (jog.emSala) limitaSala(p); else colide(p, 0.45); if (segura) atacar(); }
     jog.g.rotation.y = jog.ry;
     if (ANI.mix) { if (!jog.morto && jog.atkT > 0.32) { if (jog.vel > 5) toca('Running_A'); else if (jog.vel > 0.3) toca('Walking_A'); else toca('Idle_A', 0.25); } ANI.mix.update(dt); }
@@ -685,6 +688,6 @@
       setTimeout(() => sistema('Um portal de <b>Classe D</b> perto de você vai quebrar em <b>1 minuto</b>!', true), 6000); }
     for (let i = 0; i < Math.min(6, S.sombras || 0); i++) { const s = criaMonstro(['goblin', 'lobo', 'orc'][i % 3], 'D', p0.x - 2 - i, p0.z - 2, { sombra: true }); s.hp = 999; s.vel = 5; }
     $('carregando').style.display = 'none'; requestAnimationFrame(loop); }
-  window.__jogo = { S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
+  window.__jogo = { EV, ganhaXp, sistema, salva, status, xpPara, CL, CLASSES, RANKS, fmt, bip, guia(x, z) { alvoGuia = { fixo: true, d: { x, z } }; }, S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
   carregaCacador().finally(comeca);
 })();
