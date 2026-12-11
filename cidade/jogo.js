@@ -170,13 +170,13 @@
       const R2 = rng(123); arv.forEach(a => { const s = a[2] * (0.85 + R2() * 0.4); tipos[Math.floor(R2() * tipos.length)].lst.push({ x: a[0], z: a[1], m4: mat4(a[0], 0, a[1], R2() * 6.28, s) }); });
       tipos.forEach(t => t.lst.length && kitFixo(t.partes, t.lst)); cidade.remove(tronco, copa); });
     // ---- prédios ----
-    const NOMES = ['Skyscraper', 'Large_Building', 'Large_Building-ppwtREejXg', 'Apartment_building', 'Building', 'Bar', 'Hotel_Building', 'House_with_driveway', 'Hospital'];
+    const NOMES = ['Skyscraper', 'Large_Building', 'Large_Building-ppwtREejXg', 'Apartment_building', 'Building', 'Bar', 'Hotel_Building', 'House_with_driveway', 'Hospital', 'Associacao'];
     const MOD = {}; (await Promise.all(NOMES.map(n => pega(MC(n))))).forEach((r, i) => { if (r) MOD[NOMES[i]] = r; });
     if (Object.keys(MOD).length >= 3) { const R = rng(808), lista = {}; let hosp = 0;
       const escolhe = L => { const op = L.alto > 0.62 ? ['Skyscraper', 'Skyscraper', 'Large_Building', 'Large_Building-ppwtREejXg'] : L.alto > 0.3 ? ['Large_Building', 'Large_Building-ppwtREejXg', 'Apartment_building', 'Building', 'Bar', 'Apartment_building'] : ['House_with_driveway', 'Hotel_Building', 'Building', 'Apartment_building', 'Bar'];
-        if (L.div === 1 && hosp < 2 && L.alto > 0.2 && L.alto < 0.6 && R() < 0.3 && MOD.Hospital) { hosp++; return 'Hospital'; } const v = op.filter(n => MOD[n]); return v[Math.floor(R() * v.length)] || Object.keys(MOD)[0]; };
-      lotes.forEach((L, i) => { const n = escolhe(L), M = MOD[n], t = M.tam; const girar = (t.x > t.z) !== (L.w > L.d); const fx = girar ? t.z : t.x, fz = girar ? t.x : t.z;
-        const k = Math.min(L.w / fx, L.d / fz) * 0.96; const ky = n === 'Skyscraper' ? 0.9 + R() * 0.5 : /Large/.test(n) ? (L.alto > 0.62 ? 1.6 + R() * 1.6 : 1 + R() * 0.6) : 1; const ry = (girar ? Math.PI / 2 : 0) + (R() < 0.5 ? Math.PI : 0);
+        if (L.div === 1 && hosp < 2 && L.alto > 0.2 && L.alto < 0.6 && R() < 0.3 && MOD.Hospital) { hosp++; return 'Hospital'; } const v = op.filter(n => MOD[n] && n !== 'Associacao'); return v[Math.floor(R() * v.length)] || 'Building'; };
+      lotes.forEach((L, i) => { const n = i === ASSOC.i && MOD.Associacao ? 'Associacao' : escolhe(L), M = MOD[n], t = M.tam; const girar = (t.x > t.z) !== (L.w > L.d); const fx = girar ? t.z : t.x, fz = girar ? t.x : t.z;
+        const k = Math.min(L.w / fx, L.d / fz) * 0.96; const ky = n === 'Associacao' ? 1.3 : n === 'Skyscraper' ? 0.9 + R() * 0.5 : /Large/.test(n) ? (L.alto > 0.62 ? 1.6 + R() * 1.6 : 1 + R() * 0.6) : 1; const ry = (girar ? Math.PI / 2 : 0) + (R() < 0.5 ? Math.PI : 0);
         L.mx = L.x; L.mz = L.z; L.mr = ry; L.mk = k; L.mky = ky; L.h = t.y * k * ky; const c = COL[i], hw = fx * k / 2, hd = fz * k / 2; c.x0 = L.x - hw; c.x1 = L.x + hw; c.z0 = L.z - hd; c.z1 = L.z + hd; c.h = L.h; c.hp = c.max = 300 + L.h * 8;
         (lista[n] = lista[n] || []).push(L); L.m4 = mat4(L.x, 0, L.z, ry, k, k * ky, k); });
       Object.entries(lista).forEach(([n, arr]) => kitFixo(MOD[n].pt, arr)); cidade.remove(predios); if (TELHADOS) cidade.remove(TELHADOS);
@@ -469,8 +469,8 @@
   // lista de portais
   let alvoGuia = null;
   function painelPortais() { const el = $('painel'); const q = jog.g.position; const lst = POR.slice().sort((a, b) => ORDEM.indexOf(a.d.rank) - ORDEM.indexOf(b.d.rank));
-    el.innerHTML = '<h3>PORTAIS ATIVOS</h3>' + (lst.length ? '' : '<p style="text-align:center;opacity:.8">Nenhum portal aberto agora.</p>') + lst.map(p => { const R = RANKS[p.d.rank]; return `<div class="pt" data-id="${p.d.id}"><div class="l" style="background:${R.cor}">${p.d.rank}</div><div class="tx"><b>${p.d.estado === 'quebrado' ? '🚨 QUEBRA DE DUNGEON' : 'Portal Classe ' + p.d.rank}</b><small>${Math.round(Math.hypot(p.d.x - q.x, p.d.z - q.z))} m · ${p.d.estado === 'quebrado' ? 'monstros na rua!' : 'quebra em ' + fmt(p.d.quebra - Date.now())}</small></div><span>➤</span></div>`; }).join('') + '<button class="fx">Fechar</button>';
-    el.style.display = 'block'; el.querySelectorAll('.pt').forEach(d => tap(d, () => { alvoGuia = POR.find(p => p.d.id === +d.dataset.id); el.style.display = 'none'; sistema('Rota marcada até o portal.', false); })); tap(el.querySelector('.fx'), () => { el.style.display = 'none'; }); }
+    el.innerHTML = (() => { const [ax, az] = portaAssoc(); return `<h3>LOCAIS</h3><div class="pt" data-id="assoc"><div class="l" style="background:#58c8ff">🏛</div><div class="tx"><b>Associação dos Caçadores</b><small>${Math.round(Math.hypot(ax - q.x, az - q.z))} m · roleta de classificação</small></div><span>➤</span></div>`; })() + '<h3 style="margin-top:12px">PORTAIS ATIVOS</h3>' + (lst.length ? '' : '<p style="text-align:center;opacity:.8">Nenhum portal aberto agora.</p>') + lst.map(p => { const R = RANKS[p.d.rank]; return `<div class="pt" data-id="${p.d.id}"><div class="l" style="background:${R.cor}">${p.d.rank}</div><div class="tx"><b>${p.d.teste ? 'Portal S — TESTE' : p.d.estado === 'quebrado' ? '🚨 QUEBRA DE DUNGEON' : 'Portal Classe ' + p.d.rank}</b><small>${Math.round(Math.hypot(p.d.x - q.x, p.d.z - q.z))} m · ${p.d.teste ? 'não quebra' : p.d.estado === 'quebrado' ? 'monstros na rua!' : 'quebra em ' + fmt(p.d.quebra - Date.now())}</small></div><span>➤</span></div>`; }).join('') + '<button class="fx">Fechar</button>';
+    el.style.display = 'block'; el.querySelectorAll('.pt').forEach(d => tap(d, () => { if (d.dataset.id === 'assoc') { const [ax, az] = portaAssoc(); alvoGuia = { fixo: true, d: { x: ax, z: az } }; } else alvoGuia = POR.find(p => p.d.id === +d.dataset.id); el.style.display = 'none'; sistema('Rota marcada. Siga a seta.', false); })); tap(el.querySelector('.fx'), () => { el.style.display = 'none'; }); }
   tap($('btnPortais'), painelPortais);
 
   // ---------------- HUD e minimapa ----------------
@@ -486,6 +486,9 @@
       POR.forEach(p => { const R = RANKS[p.d.rank]; mm.fillStyle = p.d.estado === 'quebrado' ? '#ff2a3a' : R.cor; mm.beginPath(); mm.arc(p.d.x, p.d.z, 7, 0, 7); mm.fill(); }); }
     MON.forEach(m => { if (m.morto || m.dg !== jog.emDG) return; mm.fillStyle = m.sombra ? '#b46aff' : '#ff4a4a'; mm.fillRect(m.g.position.x - 2, m.g.position.z - 2, 4, 4); }); mm.restore();
     mm.fillStyle = '#58c8ff'; mm.beginPath(); mm.moveTo(W / 2, W / 2 - 9); mm.lineTo(W / 2 - 6, W / 2 + 6); mm.lineTo(W / 2 + 6, W / 2 + 6); mm.fill();
+    // Associação dos Caçadores no minimapa
+    if (!jog.emDG && !jog.emSala) { const [ax, az] = portaAssoc(), dx = ax - q.x, dz = az - q.z; const a = Math.atan2(dz, dx) + camYaw; const d = Math.min(Math.hypot(dx, dz) * esc, W / 2 - 16); const x = W / 2 + Math.cos(a) * d, y = W / 2 + Math.sin(a) * d;
+      mm.fillStyle = '#58c8ff'; mm.beginPath(); mm.arc(x, y, 14, 0, 7); mm.fill(); mm.strokeStyle = '#05070d'; mm.lineWidth = 3; mm.stroke(); mm.font = '16px system-ui'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillText('🏛', x, y + 1); }
     // letras dos portais na borda do minimapa
     if (!jog.emDG) POR.forEach(p => { const dx = p.d.x - q.x, dz = p.d.z - q.z; const a = Math.atan2(dz, dx) + camYaw; const d = Math.min(Math.hypot(dx, dz) * esc, W / 2 - 16); const x = W / 2 + Math.cos(a) * d, y = W / 2 + Math.sin(a) * d; mm.fillStyle = '#05070d'; mm.beginPath(); mm.arc(x, y, 12, 0, 7); mm.fill(); mm.fillStyle = RANKS[p.d.rank].cor; mm.font = '900 18px system-ui'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillText(p.d.rank, x, y + 1); });
     // seta até o portal marcado
