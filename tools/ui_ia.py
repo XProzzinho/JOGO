@@ -20,15 +20,15 @@ PECAS = {
  'corte':   (768, 768,   'circular skill button icon, crescent blue sword slash wave inside a glowing blue ring'),
  'emblema': (512, 512,   'empty circular badge emblem, metallic silver ring with eight compass spikes, glowing blue inner ring, empty dark center'),
 }
+from huggingface_hub import InferenceClient
+MODELOS = [('black-forest-labs/FLUX.1-schnell', 'auto'), ('black-forest-labs/FLUX.1-dev', 'auto'), ('stabilityai/stable-diffusion-xl-base-1.0', 'auto')]
 so = sys.argv[1:] or list(PECAS)
 for nome in so:
-    w, h, desc = PECAS[nome]
-    corpo = json.dumps({'inputs': desc + ', ' + ESTILO, 'parameters': {'width': w, 'height': h, 'num_inference_steps': 4, 'seed': 7}}).encode()
-    for tent in range(2):
+    w, h, desc = PECAS[nome]; feito = False
+    for modelo, prov in MODELOS:
+        if feito: break
         try:
-            req = urllib.request.Request(URL, data=corpo, headers={'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json', 'Accept': 'image/png'})
-            with urllib.request.urlopen(req, timeout=90) as r: dados = r.read(); tipo = r.headers.get('Content-Type', '')
-            if not tipo.startswith('image'): raise Exception(dados[:300])
-            open(f'{OUT}/{nome}.png', 'wb').write(dados); print('ok', nome, len(dados), flush=True); break
-        except urllib.error.HTTPError as e: print('erro', nome, e.code, e.read()[:300], flush=True); time.sleep(15)
-        except Exception as e: print('erro', nome, e, flush=True); time.sleep(15)
+            cli = InferenceClient(provider=prov, api_key=TOKEN, timeout=120)
+            img = cli.text_to_image(desc + ', ' + ESTILO, model=modelo, width=w, height=h, num_inference_steps=4 if 'schnell' in modelo else 28, seed=7)
+            img.save(f'{OUT}/{nome}.png'); print('ok', nome, modelo, img.size, flush=True); feito = True
+        except Exception as e: print('erro', nome, modelo, str(e)[:300], flush=True)

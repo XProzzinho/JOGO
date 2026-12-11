@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: pip install -q huggingface_hub pillow
       - name: Gerar peças
         env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}' }
         run: python3 tools/ui_ia.py ${{ github.event.inputs.pecas }}
