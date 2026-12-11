@@ -1574,7 +1574,7 @@
   const vR = new T3.Vector3();
   function fazRetrato() { const P = heroi.userData.P; heroi.updateMatrixWorld(true); P.head.getWorldPosition(vR); const a = heroi.rotation.y + 0.35; camR.position.set(vR.x + Math.sin(a) * 0.95, vR.y + 0.14, vR.z + Math.cos(a) * 0.95); camR.lookAt(vR.x, vR.y + 0.06, vR.z); renderPara(rtR, camR, bufR, $('retrato'), 128, 128); }
   let girar = 0;
-  function fazPrevia(dt, alvoCv) { girar += dt * 0.6; const p = heroi.position; const a = heroi.rotation.y + Math.sin(girar) * 0.9; camV.position.set(p.x + Math.sin(a) * 3.6, p.y + 1.0, p.z + Math.cos(a) * 3.6); camV.lookAt(p.x, p.y + 0.78, p.z); renderPara(rtV, camV, bufV, alvoCv || $('previa'), 240, 320); }
+  function fazPrevia(dt, alvoCv) { girar += dt * 0.6; const p = heroi.position; const a = heroi.rotation.y + Math.sin(girar) * 0.9; const kk = window.__kk && window.__kk.H && window.__kk.H.obj, D = kk ? 5.4 : 3.6; camV.position.set(p.x + Math.sin(a) * D, p.y + (kk ? 1.15 : 1.0), p.z + Math.cos(a) * D); camV.lookAt(p.x, p.y + (kk ? 0.88 : 0.78), p.z); renderPara(rtV, camV, bufV, alvoCv || $('previa'), 240, 320); }
 
   // ---- janela do perfil ----
   let abaPerfil = 'status';

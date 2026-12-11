@@ -69,3 +69,38 @@
     FERAS.forEach(e => { if (!M3D[e.tipo]) return; if (!e.m3d) { m3dVeste(e); return; } if (!e.m3dU) return; const p = e.g.position, d = Math.hypot(p.x - e.m3dUlt.x, p.z - e.m3dUlt.z); e.m3dUlt.copy(p);
       const v = dt > 0 && d < 2 ? d / dt : 0; e.m3dVel += (v - e.m3dVel) * Math.min(1, dt * 8); const anda = e.morto ? 0 : clamp(e.m3dVel / 3, 0, 1.4);
       e.m3dU.uFase.value += dt * (4 + e.m3dVel * 2.2); e.m3dU.uAmp.value += ((anda > 0.05 ? 0.09 + anda * 0.05 : 0) - e.m3dU.uAmp.value) * Math.min(1, dt * 8); }); })(m3dT0);
+  // ===================== PETS 3D (os mesmos personagens KayKit, em miniatura) — à venda na loja da Elysia (aba Pets) =====================
+  // andam do seu lado, correm atrás quando você corre e atacam os bichos perto, cada um do seu jeito
+  const KKPET = { Knight: ['Mini Cavaleiro', 'corta com a espada (onda de corte)', '#e8eef8', 1.0, 6, 1.6], Barbarian: ['Mini Bárbaro', 'golpe pesado que deixa o bicho tonto', '#ffb060', 1.15, 5, 2.0],
+    Mage: ['Mini Maga', 'bola de magia roxa de longe', '#c070ff', 0.9, 14, 1.8], Rogue: ['Mini Ladina', 'adagas rápidas', '#d8dce8', 0.6, 11, 1.0], Rogue_Hooded: ['Mini Encapuzada', 'adaga envenenada', '#7aff6a', 0.75, 11, 1.3],
+    Ranger: ['Mini Patrulheiro', 'flechas de longe', '#ffe08a', 0.8, 16, 1.4], Druid: ['Mini Druida', 'espinhos da floresta e cura você um pouco', '#6aff9a', 0.8, 12, 2.2], Engineer: ['Mini Engenheiro', 'bomba que explode em área', '#ff8a3a', 1.2, 10, 2.6] };
+  Object.keys(KKPET).forEach((k, i) => { const [nome, jeito] = KKPET[k]; PETS['kk_' + k] = { nome, preco: 1200 + i * 150, desc: 'Pet 3D: anda do seu lado e ataca os bichos — ' + jeito + '.', icone: `<img class="ico big" src="icones/kk_${k}.png" alt="" draggable="false">` }; });
+  const PK = { nome: null, obj: null, mix: null, acoes: {}, atual: null, pedido: 0, cd: 1, golpeT: 0, ult: new T3.Vector3(), vel: 0, cura: 0 };
+  function pkToca(n, f) { const a = PK.acoes[n]; if (!a || PK.atual === a) return; if (PK.atual) PK.atual.fadeOut(f == null ? 0.2 : f); a.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(f == null ? 0.2 : f).play(); PK.atual = a; }
+  function pkTira() { if (PK.obj) world.remove(PK.obj); PK.obj = null; PK.mix = null; PK.acoes = {}; PK.atual = null; PK.nome = null; }
+  async function pkVeste(k) { const pedido = ++PK.pedido; pkTira(); const nome = k && k.startsWith('kk_') ? k.slice(3) : null; if (!nome || !kkLoader) return;
+    try { const [g, anims] = await Promise.all([kkModelo(nome), kkAnims()]); if (pedido !== PK.pedido) return; const o = SkeletonUtils.clone(g.scene);
+      if (!KKD.alt[nome]) { const b = new T3.Box3().setFromObject(g.scene); KKD.alt[nome] = Math.max(0.5, b.max.y - b.min.y); } o.scale.setScalar(0.85 / KKD.alt[nome]);
+      o.traverse(m => { m.userData.naoBloco = m.userData.mcVest = m.userData.naoVis = true; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+      const p = heroi.position; o.position.set(p.x - 1, p.y, p.z - 1); world.add(o); PK.obj = o; PK.nome = nome; PK.ult.copy(o.position);
+      PK.mix = new T3.AnimationMixer(o); anims.forEach(c => { PK.acoes[c.name] = PK.mix.clipAction(c); }); ['Throw', 'Use_Item'].forEach(n => { const a = PK.acoes[n]; if (a) { a.setLoop(T3.LoopOnce, 1); a.clampWhenFinished = true; } }); pkToca('Idle_A', 0);
+    } catch (e) { console.warn('pet 3D', e); } }
+  petChama = (orig => function (k) { orig(k); pkVeste(AR.pet); })(petChama);
+  let pkT0 = performance.now();
+  (function pkLaco(agora) { requestAnimationFrame(pkLaco); const dt = Math.min(0.1, (agora - pkT0) / 1000); pkT0 = agora;
+    const quer = AR.pet && AR.pet.startsWith('kk_') && AR.pets.includes(AR.pet) ? AR.pet.slice(3) : null; if (quer !== PK.nome && PK.pedido === PK.pedidoVisto) { PK.pedidoVisto = -1; } if (quer && quer !== PK.nome && PK.esperando !== quer) { PK.esperando = quer; pkVeste('kk_' + quer).then(() => { PK.esperando = null; }); } if (!quer && PK.obj) pkTira();
+    if (!PK.obj || !PK.mix) return; const o = PK.obj; o.visible = !dentro; const p = heroi.position;
+    // vai pro lado de trás do herói; se ficar longe demais, aparece do lado
+    const tx = p.x + Math.cos(facing) * -1.2 - Math.sin(facing) * 0.5, tz = p.z - Math.sin(facing) * -1.2 - Math.cos(facing) * 0.5; const dx = tx - o.position.x, dz = tz - o.position.z, dd = Math.hypot(dx, dz);
+    if (dd > 25) { o.position.set(tx, p.y, tz); } else if (dd > 0.25 && PK.golpeT <= 0) { const v = Math.min(dd * 3.2, 9) * dt; o.position.x += dx / dd * v; o.position.z += dz / dd * v; o.rotation.y += Math.atan2(Math.sin(Math.atan2(dx, dz) - o.rotation.y), Math.cos(Math.atan2(dx, dz) - o.rotation.y)) * Math.min(1, dt * 10); }
+    o.position.y += (p.y - o.position.y) * Math.min(1, dt * 10);
+    const vv = Math.hypot(o.position.x - PK.ult.x, o.position.z - PK.ult.z) / Math.max(dt, 0.001); PK.ult.copy(o.position); PK.vel += (vv - PK.vel) * Math.min(1, dt * 10);
+    // ataque
+    const [, , cor, tam, alc, cd] = KKPET[PK.nome]; PK.cd -= dt; if (PK.golpeT > 0) PK.golpeT -= dt;
+    if (PK.cd <= 0 && !dentro) { const alvo = maisPerto(alc); PK.cd = alvo ? cd : 0.4;
+      if (alvo) { const ang = Math.atan2(alvo.g.position.x - o.position.x, alvo.g.position.z - o.position.z); o.rotation.y = ang; PK.golpeT = 0.45; const a = PK.acoes.Throw; if (a) { if (PK.atual) PK.atual.fadeOut(0.05); a.reset().setEffectiveTimeScale(1.8).fadeIn(0.05).play(); PK.atual = a; }
+        const op = { tam }; if (PK.nome === 'Barbarian') op.stun = 1.2; if (PK.nome === 'Rogue_Hooded') op.veneno = true; if (PK.nome === 'Engineer') op.explode = { r: 2.6, dano: 16 * atkMult(), tipo: 'fogo' }; if (PK.nome === 'Mage') op.fura = true;
+        setTimeout(() => { if (!PK.obj) return; const q = PK.obj.position; proj(q.x, q.y + 0.55, q.z, ang, cor, (PK.nome === 'Barbarian' ? 16 : PK.nome === 'Rogue' ? 7 : 11) * atkMult(), 20, alc + 2, op); try { som('clique', 0.25, 1.6); } catch (e) {} }, 180);
+        if (PK.nome === 'Druid') { const c = Math.round(VIDA_MAX * 0.03); vida = Math.min(VIDA_MAX, vida + c); } } }
+    if (PK.golpeT > 0) {} else if (PK.vel > 4) pkToca('Running_A'); else if (PK.vel > 0.3) pkToca('Walking_A'); else pkToca('Idle_A', 0.3);
+    PK.mix.update(dt); })(pkT0);
