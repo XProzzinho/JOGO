@@ -1,0 +1,50 @@
+name: Gerar modelo 3D (Tripo)
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'Como é o modelo (em inglês fica melhor)'
+        required: true
+        default: 'Stylized base human character for a video game, full body, standing in a neutral A-pose with arms slightly away from the body, symmetric, young adult, short dark brown hair, friendly neutral face, simple fitted clothes: plain beige linen tunic, brown trousers, brown leather boots, belt, no weapon, no cape, no accessories, clean shapes, game-ready, front facing'
+      nome:
+        description: 'Nome do arquivo'
+        required: true
+        default: 'personagem_base'
+      negativo:
+        description: 'O que NÃO pode ter'
+        required: false
+        default: 'weapon, shield, cape, hat, helmet, armor, background, base, pedestal, extra limbs'
+      estilo:
+        description: 'normal, lowpoly ou detalhado'
+        required: false
+        default: 'normal'
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Gerar no Tripo
+        env:
+          TRIPO_API_KEY: ${{ secrets.TRIPO_API_KEY }}
+          PROMPT: ${{ github.event.inputs.prompt }}
+          NOME: ${{ github.event.inputs.nome }}
+          NEGATIVO: ${{ github.event.inputs.negativo }}
+          ESTILO: ${{ github.event.inputs.estilo }}
+        run: python tools/tripo3d.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modelo-tripo
+          path: saida/
+          if-no-files-found: ignore
+      - name: Guardar no repositório (modelos/tripo)
+        run: |
+          mkdir -p modelos/tripo && cp saida/* modelos/tripo/
+          git config user.name "tripo-bot" && git config user.email "tripo-bot@users.noreply.github.com"
+          git add modelos/tripo && git commit -m "Modelo 3D do Tripo: ${{ github.event.inputs.nome }}" && git pull --rebase && git push || echo "nada pra salvar"
