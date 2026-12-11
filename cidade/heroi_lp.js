@@ -84,13 +84,16 @@ window.vesteLowPoly = function (g, cena) {
   // acha a mão de cada lado (ponto mais longe do ombro) e abaixa o braço girando em volta do ombro
   const ehBraco = p => p.y < Y('pesc') && p.y > Y('quad') * 0.6 && Math.abs(p.x) > (p.y > Y('ombro') - 0.08 * h ? 0.085 : 0.115) * h;
   const lado = {}; [-1, 1].forEach(sd => { let far = null, fd = 0; tris.forEach(t => t.forEach(q => { if (Math.sign(q.p.x) !== sd || !ehBraco(q.p)) return; const d = Math.abs(q.p.x); if (d > fd) { fd = d; far = q.p; } })); if (far) fd = Math.hypot(far.x - sd * shX, far.y - Y('ombro'));
-    const ang = far ? Math.atan2(far.x - sd * shX, -(far.y - Y('ombro'))) : 0; lado[sd] = { ang, comp: fd || 0.5 * h * 0.4 }; });
+    const ang = far ? Math.atan2(far.x - sd * shX, -(far.y - Y('ombro'))) : 0; lado[sd] = { ang, comp: fd || 0.5 * h * 0.4, far: far ? far.clone() : null }; });
+  // é braço se estiver perto da linha ombro→mão
+  const noBraco = p => { const sd = p.x < 0 ? -1 : 1, L = lado[sd]; if (!L.far) return false; const ax = sd * shX, ay = Y('ombro'), bx = L.far.x - ax, by = L.far.y - ay, l2 = bx * bx + by * by; const t = ((p.x - ax) * bx + (p.y - ay) * by) / l2;
+    if (t < -0.15 || t > 1.1) return false; const tt = Math.max(0, Math.min(1, t)), dx = p.x - (ax + bx * tt), dy = p.y - (ay + by * tt), dist = Math.hypot(dx, dy); if (t < 0.15) return dist < 0.075 * h && Math.abs(p.x) > 0.08 * h; return dist < 0.062 * h; };
   // classifica cada triângulo pelo centro
   const grupos = { head: [], spine: [], hips: [], thL: [], thR: [], knL: [], knR: [], shL: [], shR: [], elL: [], elR: [] };
   const sideKey = x => (x < 0 ? 'L' : 'R'); // no esqueleto: 'L' fica em x negativo, 'R' em x positivo
   tris.forEach(t => { const c = new T.Vector3(); t.forEach(q => c.add(q.p)); c.multiplyScalar(1 / 3); let k;
     if (c.y > Y('pesc')) k = 'head';
-    else if (ehBraco(c)) { const sd = c.x < 0 ? -1 : 1, L = lado[sd]; const d = Math.hypot(c.x - sd * shX, c.y - Y('ombro'));
+    else if (noBraco(c)) { const sd = c.x < 0 ? -1 : 1, L = lado[sd]; const d = Math.hypot(c.x - sd * shX, c.y - Y('ombro'));
       // abaixa o braço (gira em volta do ombro no plano xy)
       t.forEach(q => { const dx = q.p.x - sd * shX, dy = q.p.y - Y('ombro'), a = -L.ang, ca = Math.cos(a), sa = Math.sin(a); q.p.x = sd * shX + dx * ca - dy * sa; q.p.y = Y('ombro') + dx * sa + dy * ca; });
       k = (d < Y('braco') ? 'sh' : 'el') + sideKey(c.x); }

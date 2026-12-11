@@ -1052,8 +1052,12 @@ const ArcaneWingSystem = (function () {
   if (!S.asasV1) { S.asasV1 = 1; LISTA.forEach(k => S.inv[k] = 1); S.inv.aureola = 1; S.inv.aureolaSolar = 1; S.inv.aros = 1; J.salva(); }
   const ITENS = window.__celItens; if (ITENS) { LISTA.forEach(k => { const F = COSM[k]; ITENS[k] = [F.icone && F.icone.length < 4 ? F.icone : '🪽', F.nome, F.desc + ' Dá pra voar com elas (botão 🪽 VOAR).', 'vestir']; });
     ITENS.aureola = ['😇', 'Auréola Celestial', 'Anel de luz dourada flutuando sobre a cabeça.', 'vestir']; ITENS.aureolaSolar = ['☀️', 'Auréola Solar', 'O anel lendário de ouro que gira nas costas (os dois anéis giram pra lados opostos).', 'vestir']; ITENS.aros = ['💫', 'Aros de Nível', 'Os 7 aros (Prata, Jade, Safira, Ametista, Carmesim, Solar e Firmamento) girando nos pés.', 'vestir']; }
-  function veste(k) { if (COSM[k]) { S.cosm = S.cosm === k ? null : k; if (!S.cosm && voando) voa(false); } else S[k] = !S[k]; J.salva(); monta(); return S.cosm === k || !!S[k]; }
-  function vestido(k) { return COSM[k] ? S.cosm === k : !!S[k]; }
+  // armaduras
+  const ARM = window.ARMADURAS || {}; if (!S.armV1) { S.armV1 = 1; Object.keys(ARM).forEach(id => S.inv['arm_' + id] = 1); J.salva(); }
+  if (ITENS) Object.entries(ARM).forEach(([id, A]) => { ITENS['arm_' + id] = [A.ic, 'Armadura ' + A.nome, A.desc + ' Com capa que balança quando você corre.', 'vestir']; });
+  function corpoG() { const P = J.jog.lp && J.jog.lp.P; return P ? P.hips.parent : null; }
+  function veste(k) { if (k.startsWith('arm_')) { const id = k.slice(4), g = corpoG(); S.armadura = S.armadura === id ? null : id; J.salva(); if (g && window.vesteArmadura) { if (S.armadura) vesteArmadura(g, S.armadura); else tiraArmadura(g); } const st = J.status(); J.jog.hp = Math.min(J.jog.hp, st.hp); return !!S.armadura; } if (COSM[k]) { S.cosm = S.cosm === k ? null : k; if (!S.cosm && voando) voa(false); } else S[k] = !S[k]; J.salva(); monta(); return S.cosm === k || !!S[k]; }
+  function vestido(k) { if (k.startsWith('arm_')) return S.armadura === k.slice(4); return COSM[k] ? S.cosm === k : !!S[k]; }
 
   // ---------------- prende no personagem ----------------
   let spineAt = null, headAt = null;
@@ -1084,6 +1088,7 @@ const ArcaneWingSystem = (function () {
       if (ABISMO.G.visible) try { ABISMO.W.userData.update(gT, dt, voando ? (vel > 6 ? 'sprint' : 'fly') : (vel > 4.2 ? 'sprint' : 'idle')); } catch (e) {} }
     // inclina o corpo pra frente voando
     if (jog.modelo && !jog.morto) jog.modelo.rotation.x = voando && vel > 1 ? 0.5 : 0;
+    if (window.animaArmadura && window.__armG) animaArmadura(window.__armG, dt, voando ? 7 : vel);
     if (HALO.H.visible) { HALO.A.rotation.z += dt * 0.55; HALO.B.rotation.z -= dt * 1.5; HALO.F.rotation.z += dt * 0.8; HALO.G.material.opacity = 0.5 + Math.sin(gT * 3) * 0.12; }
     if (AUR.visible) { AUR.rotation.y += dt * 1.2; AUR.position.y = 0.3 + Math.sin(gT * 2) * 0.02; }
     if (ARO.G.visible) ARO.L.forEach((o, i) => { o.g.position.y = 0.05 + i * 0.3 + Math.sin(gT * 1.6 + i) * 0.03; const k = 1 + Math.sin(gT * 2.4 + i) * 0.025; o.m.scale.setScalar(o.s * k); o.m2.scale.setScalar(o.s * 1.04 * k); o.m.rotation.z += dt * o.dir * (0.6 + i * 0.12); o.m2.rotation.z = o.m.rotation.z;
