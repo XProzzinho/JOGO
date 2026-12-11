@@ -2333,7 +2333,7 @@
   function visMat(m) { if (!m) return '-'; if (Array.isArray(m)) return m.map(visMat).join('+'); for (const k in MH) if (MH[k] === m) return 'MH' + k; return m.type + ':' + (m.color ? m.color.getHexString() : '') + ':' + (m.map ? 1 : 0); }
   function visHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function visChave(o) { return visHash((o.isSprite ? 'S' : o.isLine ? 'L' : 'M') + '|' + visGeo(o.geometry) + '|' + visMat(o.material) + '|' + r2(o.scale.x) + ',' + r2(o.scale.y) + ',' + r2(o.scale.z) + '|' + r2(o.position.x) + ',' + r2(o.position.y) + ',' + r2(o.position.z)); }
-  function visDesenha(o) { return o.isMesh || o.isSprite || o.isLine || o.isPoints; }
+  function visDesenha(o) { return !o.userData.naoVis && o.layers.mask === 1 && (o.isMesh || o.isSprite || o.isLine || o.isPoints); }
   function visRosto() { const P = heroi.userData.P, S = new Set(); try { [P.mouth, P.mouthLine].forEach(x => x && S.add(x)); (P.eyes || []).forEach(E => [E.e, E.ir, E.lid, E.brow].forEach(x => x && S.add(x))); } catch (e) {} return S; }
   function visLista() { const R = visRosto(), out = new Set(); (function anda(o, vis) { vis = vis && o.visible; if (vis && visDesenha(o) && !R.has(o)) out.add(visChave(o)); o.children.forEach(c => anda(c, vis)); })(heroi, true);
     const arr = [...out].sort((x, y) => x - y), u8 = new Uint8Array(arr.length * 4); arr.forEach((v, i) => { u8[i * 4] = v >>> 24; u8[i * 4 + 1] = (v >>> 16) & 255; u8[i * 4 + 2] = (v >>> 8) & 255; u8[i * 4 + 3] = v & 255; });
