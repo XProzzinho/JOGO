@@ -149,17 +149,49 @@
     #medicao.modo3d .bts { flex-direction: column !important; gap: 6px; } #medicao.modo3d .medDir .res { margin: 10px 0; } }
   #medicao.modo3d h3 { font-size: 14px !important; margin: 0 0 2px !important; } #medicao.modo3d .chances { display: none; }
 </style>
+<style>
+  /* ===== HUD FLUTUANTE SEM CAIXA (anel de XP em volta da classe) ===== */
+  #status { position: fixed; left: 10px; top: 8px; z-index: 5; display: flex !important; align-items: center; gap: 14px; padding: 4px !important; width: min(46vw, 360px); min-width: 0 !important;
+    background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; backdrop-filter: none !important; pointer-events: none; }
+  #status .xp-ring-wrapper { position: relative; width: 78px; height: 78px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  #status .xp-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); filter: drop-shadow(0 0 8px rgba(16, 185, 129, .35)); }
+  #status .xp-ring-bg { fill: rgba(15, 23, 42, .65); stroke: rgba(255, 255, 255, .14); stroke-width: 6; }
+  #status .xp-ring-progress { fill: none; stroke: url(#xpGradient); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 226.19; stroke-dashoffset: 226.19; transition: stroke-dashoffset .35s ease; }
+  #status .rank-center { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-shadow: 0 2px 6px rgba(0, 0, 0, .9); }
+  #status .rank-letter { font-size: 24px; font-weight: 900; line-height: 1; color: #fff; background: none !important; width: auto !important; height: auto !important; box-shadow: none !important; }
+  #status .rank-xp-pct { font-size: 11px; font-weight: 800; color: #fbbf24; margin-top: 3px; }
+  #status .hud-details { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  #status .hud-header-line { display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 6px rgba(0, 0, 0, .95); }
+  #status .player-title { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #status .player-title.is-pk { color: #ef4444; text-shadow: 0 0 12px rgba(239, 68, 68, .85), 0 2px 4px #000; }
+  #status .level-pill { background: rgba(15, 23, 42, .72); border: 1px solid rgba(255, 255, 255, .18); border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 800; line-height: 1.1; text-align: center; color: #e2e8f0; opacity: 1 !important; }
+  #status .xp-numeric-info { display: flex; flex-direction: column; font-size: 11px; font-weight: 700; line-height: 1.15; } #status .xp-numeric-info .lbl { color: #fbbf24; font-size: 10px; } #status .xp-numeric-info .val { color: #f8fafc; }
+  #status .stat-block { display: flex; flex-direction: column; gap: 2px; }
+  #status .bar-track { width: 100%; height: 7px; background: rgba(9, 13, 22, .82); border-radius: 99px; overflow: hidden; box-shadow: 0 2px 6px rgba(0, 0, 0, .75); border: 1px solid rgba(255, 255, 255, .12); position: relative; margin: 0; }
+  #status .bar-fill { position: absolute; inset: 0; display: block; border-radius: 99px; transform-origin: left; transition: transform .3s ease; }
+  #status .hp-fill { background: linear-gradient(90deg, #991b1b, #ef4444, #f87171) !important; box-shadow: 0 0 10px rgba(239, 68, 68, .6); } #status .mp-fill { background: linear-gradient(90deg, #1d4ed8, #38bdf8) !important; box-shadow: 0 0 10px rgba(56, 189, 248, .6); }
+  #status .bar-labels { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #e2e8f0; text-shadow: 0 1px 4px rgba(0, 0, 0, .95); }
+  #status .hud-footer-line { display: flex; align-items: center; gap: 12px; margin-top: 1px; font-size: 12px; font-weight: 700; text-shadow: 0 2px 5px rgba(0, 0, 0, .95); white-space: nowrap; }
+  #status .gold-text { color: #fbbf24; } #status .shadows-text { color: #cbd5e1; }
+  @media (orientation: portrait) { #status { width: calc(100vw - 160px); gap: 8px; } #status .xp-ring-wrapper { width: 62px; height: 62px; } #status .rank-letter { font-size: 20px; } #status .player-title { font-size: 15px; } #status .xp-numeric-info { display: none; }
+    #btnPortais { top: 150px !important; right: 10px !important; } #celBtn { top: 204px !important; right: 18px !important; } }
+  #status .pk-danger-tag { display: none; background: rgba(220, 38, 38, .9); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; border: 1px solid #fca5a5; }
+</style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="vinheta"></div>
 <div id="carregando"><b>[ SISTEMA ]</b><span>Carregando a cidade...</span></div>
-<div id="status" class="sis">
-  <div class="nm"><span id="sNome">Caçador</span><span class="rk" id="sRank">E</span><span id="sNv" style="font-size:12px;opacity:.8">Nv 1</span></div>
-  <div class="barra" id="hp"><i></i></div><small><span>HP</span><span id="hpT"></span></small>
-  <div class="barra" id="mp"><i></i></div><small><span>MP</span><span id="mpT"></span></small>
-  <div class="barra" id="xp" style="height:5px"><i></i></div>
-  <div id="moedas"></div>
+<div id="status">
+  <div class="xp-ring-wrapper"><svg class="xp-ring-svg" viewBox="0 0 84 84"><defs><linearGradient id="xpGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f59e0b"/><stop offset="50%" stop-color="#eab308"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
+    <circle class="xp-ring-bg" cx="42" cy="42" r="36"></circle><circle class="xp-ring-progress" id="xpRing" cx="42" cy="42" r="36"></circle></svg>
+    <div class="rank-center"><span class="rank-letter" id="sRank">?</span><span class="rank-xp-pct" id="xpPct">0% XP</span></div></div>
+  <div class="hud-details">
+    <div class="hud-header-line"><span class="player-title" id="sNome">Caçador</span><span class="level-pill" id="sNv">Nv<br>1</span><div class="xp-numeric-info"><span class="lbl">XP</span><span class="val" id="xpNum">0/0</span></div></div>
+    <div class="stat-block"><div class="bar-track" id="hp"><i class="bar-fill hp-fill"></i></div><div class="bar-labels"><span>HP</span><span id="hpT"></span></div></div>
+    <div class="stat-block"><div class="bar-track" id="mp"><i class="bar-fill mp-fill"></i></div><div class="bar-labels"><span>MP</span><span id="mpT"></span></div></div>
+    <div class="hud-footer-line"><span class="gold-text">🪙 <span id="ouroT">0</span></span><span class="shadows-text">👤 Sombras: <span id="sombT">0</span></span><span class="pk-danger-tag" id="pkTag"></span></div>
+  </div>
 </div>
 <div id="msgs"></div>
 <div id="mm" class="sis"><canvas id="mmc" width="264" height="264"></canvas></div>

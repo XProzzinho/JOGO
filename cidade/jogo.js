@@ -513,9 +513,13 @@
 
   // ---------------- HUD e minimapa ----------------
   const mm = $('mmc').getContext('2d');
-  function hud() { const st = status(); $('sNome').textContent = S.perigo > 0 ? S.nome + ' [PK]' : S.nome; $('sNome').style.color = S.perigo > 0 ? '#ff4a5a' : ''; $('sNome').style.textShadow = S.perigo > 0 ? '0 0 10px rgba(255,60,80,.8)' : ''; $('sRank').textContent = RANK_CAC(); $('sRank').style.backgroundImage = 'url(ui/e_' + (S.rank || 'B') + '.png)'; $('sNv').textContent = 'Nv ' + S.nv + (S.despertar ? '  ⚡DUPLO' : ''); if (0) $('sNv').textContent = 'Nv ' + S.nv;
-    $('hp').firstChild.style.transform = `scaleX(${clamp(jog.hp / st.hp, 0, 1)})`; $('mp').firstChild.style.transform = `scaleX(${clamp(jog.mp / st.mp, 0, 1)})`; $('xp').firstChild.style.transform = `scaleX(${clamp(S.xp / xpPara(S.nv), 0, 1)})`;
-    $('hpT').textContent = Math.max(0, Math.round(jog.hp)) + ' / ' + st.hp; $('mpT').textContent = Math.round(jog.mp) + ' / ' + st.mp; $('moedas').textContent = '💰 ' + S.moedas.toLocaleString('pt-BR') + '   👤 Sombras: ' + AMIGOS().length;
+  function hud() { const st = status(), pk = S.perigo > 0, cl = S.rank ? CL(S.rank) : null, xr = clamp(S.xp / xpPara(S.nv), 0, 1);
+    $('sNome').textContent = S.nome; $('sNome').classList.toggle('is-pk', pk); $('sRank').textContent = RANK_CAC(); $('sRank').style.color = cl ? cl[2] : '#fff'; $('sRank').style.fontSize = (S.rank || '').length > 2 ? '18px' : '24px';
+    $('sNv').innerHTML = 'Nv<br>' + S.nv + (S.despertar ? '⚡' : ''); $('xpRing').style.strokeDashoffset = 226.19 * (1 - xr); $('xpPct').textContent = Math.round(xr * 100) + '% XP';
+    $('xpNum').textContent = Math.floor(S.xp).toLocaleString('pt-BR') + '/' + xpPara(S.nv).toLocaleString('pt-BR');
+    $('hp').firstChild.style.transform = `scaleX(${clamp(jog.hp / st.hp, 0, 1)})`; $('mp').firstChild.style.transform = `scaleX(${clamp(jog.mp / st.mp, 0, 1)})`;
+    $('hpT').textContent = Math.max(0, Math.round(jog.hp)) + ' / ' + st.hp; $('mpT').textContent = Math.round(jog.mp) + ' / ' + st.mp; $('ouroT').textContent = (S.moedas || 0).toLocaleString('pt-BR'); $('sombT').textContent = AMIGOS().length;
+    $('pkTag').style.display = pk ? 'inline-block' : 'none'; if (pk) $('pkTag').textContent = 'PK • Perigo ' + S.perigo + '/100';
     $('bSkill').classList.toggle('cd', jog.skillCd > 0 || jog.mp < 20); $('bDash').classList.toggle('cd', jog.dashCd > 0); $('bArise').style.display = essenciaPerto() ? 'flex' : 'none'; $('bEntrar').style.display = portalPerto() ? 'flex' : 'none';
     if (portalPerto()) $('bEntrar').textContent = '🌀 Entrar no portal Classe ' + portalPerto().d.rank;
     // minimapa
