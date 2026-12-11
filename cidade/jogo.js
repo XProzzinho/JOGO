@@ -246,13 +246,17 @@
   const SAVE = 'portais-cidade-v1'; let S = null; try { S = JSON.parse(localStorage.getItem(SAVE)); } catch (e) {}
   S = Object.assign({ nome: 'Caçador', nv: 1, xp: 0, moedas: 0, portais: [], seq: 0, ultimoPortal: 0, sombras: 0, novo: true }, S || {});
   const salva = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} };
-  const RANK_CAC = nv => nv >= 70 ? 'S' : nv >= 50 ? 'A' : nv >= 35 ? 'B' : nv >= 20 ? 'C' : nv >= 10 ? 'D' : 'E';
+  // classificação vem da ROLETA da Associação (F até SSS)
+  const CLASSES = [['F', 30, '#8a8a8a', 0.8], ['E', 25, '#b0b8c0', 0.9], ['D', 18, '#dce6f2', 1], ['C', 12, '#2ad8c8', 1.15], ['B', 8, '#3a8aff', 1.3], ['A', 4.5, '#b04aff', 1.5], ['S', 1.7, '#ff2a4a', 1.8], ['SS', 0.5, '#ff8a2a', 2.2], ['SSS', 0.3, '#ffd23c', 3]];
+  const CL = n => CLASSES.find(c => c[0] === n);
+  const RANK_CAC = () => S.rank || '?';
+  const rankPortal = r => r === 'SSS' || r === 'SS' ? 'S' : r === 'F' || r === 'E' || r === '?' ? 'D' : r;
   const xpPara = nv => Math.round(80 * Math.pow(nv, 1.45));
-  const status = () => ({ hp: 100 + S.nv * 22, mp: 60 + S.nv * 6, atk: 12 + S.nv * 3.2 });
+  const status = () => { const k = S.rank ? CL(S.rank)[3] : 1; return { hp: Math.round((100 + S.nv * 22) * k), mp: Math.round((60 + S.nv * 6) * k), atk: (12 + S.nv * 3.2) * k }; };
 
   // ---------------- CAÇADOR (modelo 3D KayKit, com fallback) ----------------
   const jog = { g: grp(scene, 0, 0, 0), ry: 0, hp: 100, mp: 60, atkT: 9, combo: 0, dashT: 0, invT: 0, skillCd: 0, dashCd: 0, morto: false, emDG: false, vel: 0 };
-  jog.g.position.set(RUA / 2 - MEIO + 5 * BL, 0, RUA / 2 - MEIO + 5 * BL + 6);
+  jog.g.position.set(RUA / 2 - MEIO + 5 * BL, 0, RUA / 2 - MEIO + 5 * BL + 6); const p0 = jog.g.position.clone();
   const loader = typeof GLTFLoader === 'function' ? new GLTFLoader() : null; const carrega = u => new Promise((ok, erro) => loader ? loader.load(u, ok, undefined, erro) : erro('sem loader'));
   const ANI = { mix: null, a: {}, atual: null }; let ANIMS = [];
   function toca(n, f, vel) { const a = ANI.a[n]; if (!a) return; if (ANI.atual === a && !vel) return; if (ANI.atual && ANI.atual !== a) ANI.atual.fadeOut(f == null ? 0.18 : f); a.reset().setEffectiveTimeScale(vel || 1).setEffectiveWeight(1).fadeIn(f == null ? 0.18 : f).play(); ANI.atual = a; }
@@ -355,7 +359,7 @@
   function animaPernas(m, dt) { if (m.ossos) return animaOssos(m, dt); const anda = m.estado === 'anda' || m.estado === 'vaga'; m.fase = (m.fase || 0) + dt * (anda ? m.vel * 2.2 : 0); m.L.forEach((l, i) => { l.rotation.x = anda ? Math.sin(m.fase + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.6 : l.rotation.x * 0.8; });
     if (m.hitT < 0.15) m.b.position.z = -0.12; else m.b.position.z *= 0.8; if (m.atkT != null) { m.atkT += dt; const u = m.atkT / 0.35; m.A.forEach((a, i) => { a.rotation.x = u < 1 ? -Math.sin(u * Math.PI) * 2.2 : 0; }); if (m.cab) m.cab.rotation.x = u < 1 ? Math.sin(u * Math.PI) * 0.3 : 0; if (u >= 1) m.atkT = null; } }
   function ataqueVisual(m) { m.atkT = 0; }
-  function danoPredio(b, d, x, z) { b.hp -= d; if (Math.random() < 0.5) particulas(x, 1 + Math.random() * 4, z, '#8a8a8a', 3, 2, 1.2, 1.4);
+  function danoPredio(b, d, x, z) { if (b.assoc) return; b.hp -= d; if (Math.random() < 0.5) particulas(x, 1 + Math.random() * 4, z, '#8a8a8a', 3, 2, 1.2, 1.4);
     if (!b.fogo && b.hp < b.max * 0.6) { b.fogo = brilho('#ff6a1a', 6, 0.8); b.fogo.position.set(x, Math.min(b.h * 0.4, 8), z); scene.add(b.fogo); }
     if (b.hp <= 0 && !b.morto) { b.morto = true; poePredio(b.i, 0.12); particulas((b.x0 + b.x1) / 2, 3, (b.z0 + b.z1) / 2, '#9a948a', 40, 9, 1.6, 3); tremor = 0.7; sistema('Um prédio <b>desabou</b>!', true); } }
 
@@ -398,7 +402,7 @@
       if (p.d.estado === 'quebrado' && !MON.some(m => m.quebra && m.portal === p.d.id && !m.morto)) { sistema(`A quebra de dungeon de Classe ${p.d.rank} foi <b>contida</b>! A cidade está a salvo.`, false, '✅ AMEAÇA ELIMINADA'); ganhaXp(Math.round(150 * RANKS[p.d.rank].mult)); TRANS.forEach(c => { c.parado = false; }); tiraPortal(p); return; }
       p.labT = (p.labT || 0) - dt; if (p.labT <= 0) { p.labT = 1; desenhaLabel(p); } });
     // portais novos de tempos em tempos (no máximo 6 ao mesmo tempo)
-    if (!jog.emDG && agora - S.ultimoPortal > (TESTE ? 40e3 : 4 * 60e3) && POR.filter(p => p.d.estado === 'aberto' && !p.d.teste).length < 6) { S.ultimoPortal = agora; novoPortal(); } }
+    if (!jog.emDG && !jog.emSala && agora - S.ultimoPortal > (TESTE ? 40e3 : 4 * 60e3) && POR.filter(p => p.d.estado === 'aberto' && !p.d.teste).length < 6) { S.ultimoPortal = agora; novoPortal(); } }
 
   // ---------------- DUNGEON (dentro do portal) ----------------
   const DG = { g: grp(scene), ativo: false, portal: null, onda: 0, saida: null, R: 40 }; DG.g.visible = false;
@@ -409,7 +413,7 @@
   DG.g.position.set(0, -500, 0); // fica longe da cidade
   function limitaDG(p) { const dx = p.x - DG.g.position.x, dz = p.z - DG.g.position.z, d = Math.hypot(dx, dz); if (d > DG.R - 1) { p.x = DG.g.position.x + dx / d * (DG.R - 1); p.z = DG.g.position.z + dz / d * (DG.R - 1); } }
   function fade(fn) { $('fade').style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => { $('fade').style.opacity = 0; }, 150); }, 480); }
-  function entraDG(p) { if (DG.ativo || DG.entrando) return; const R = RANKS[p.d.rank], meu = RANK_CAC(S.nv); if (ORDEM.indexOf(p.d.rank) < ORDEM.indexOf(meu === 'E' ? 'D' : meu) - 1 && !p.avisado) { p.avisado = true; sistema(`Cuidado: este portal é de <b>Classe ${p.d.rank}</b> e você é Caçador de <b>Classe ${meu}</b>. Toque de novo pra entrar mesmo assim.`, true); return; }
+  function entraDG(p) { if (DG.ativo || DG.entrando) return; const R = RANKS[p.d.rank], meu = RANK_CAC(); if (ORDEM.indexOf(p.d.rank) < ORDEM.indexOf(rankPortal(meu)) - 1 && !p.avisado) { p.avisado = true; sistema(`Cuidado: este portal é de <b>Classe ${p.d.rank}</b> e você é Caçador de <b>Classe ${meu}</b>. Toque de novo pra entrar mesmo assim.`, true); return; }
     DG.entrando = true; fade(() => { DG.entrando = false; jog.emDG = true; DG.ativo = true; DG.portal = p; DG.onda = 0; DG.g.visible = true; cidade.visible = false; POR.forEach(q => q.g.visible = false); MON.forEach(m => { if (!m.dg && !m.sombra) m.g.visible = false; });
       jog.posCidade = jog.g.position.clone(); jog.g.position.set(DG.g.position.x, 0, DG.g.position.z + DG.R - 6); jog.g.position.y = DG.g.position.y; jog.ry = Math.PI; camYaw = 0;
       AMIGOS().forEach((m, i) => { m.dg = true; m.g.position.set(jog.g.position.x + (i - 2) * 1.2, DG.g.position.y, jog.g.position.z + 2); });
@@ -428,7 +432,7 @@
     if (DG.saida) { DG.saida.dc.material.uniforms.uT.value += dt; if (Math.hypot(jog.g.position.x - DG.saida.g.position.x, jog.g.position.z - DG.saida.g.position.z) < 2.2) saiDG(true); } }
 
   // ---------------- JOGADOR: vida, xp, combate ----------------
-  function ganhaXp(n) { S.xp += n; let subiu = false; while (S.xp >= xpPara(S.nv)) { S.xp -= xpPara(S.nv); S.nv++; subiu = true; } if (subiu) { const st = status(); jog.hp = st.hp; jog.mp = st.mp; sistema(`Você subiu para o <b>nível ${S.nv}</b>! Classe de Caçador: <b>${RANK_CAC(S.nv)}</b>`, false, '⬆ LEVEL UP'); particulas(jog.g.position.x, jog.g.position.y + 1, jog.g.position.z, '#58c8ff', 30, 5, 1); } salva(); }
+  function ganhaXp(n) { S.xp += n; let subiu = false; while (S.xp >= xpPara(S.nv)) { S.xp -= xpPara(S.nv); S.nv++; subiu = true; } if (subiu) { const st = status(); jog.hp = st.hp; jog.mp = st.mp; sistema(`Você subiu para o <b>nível ${S.nv}</b>!`, false, '⬆ LEVEL UP'); verificaMetas(); particulas(jog.g.position.x, jog.g.position.y + 1, jog.g.position.z, '#58c8ff', 30, 5, 1); } salva(); }
   function danoJogador(d) { if (jog.morto || jog.invT > 0) return; jog.hp -= d; numero(jog.g.position.x, jog.g.position.y + 2.2, jog.g.position.z, '-' + Math.round(d), '#ff5a6a'); $('vinheta').style.boxShadow = 'inset 0 0 120px rgba(255,30,60,.55)'; setTimeout(() => { $('vinheta').style.boxShadow = 'inset 0 0 120px rgba(255,30,60,0)'; }, 250);
     if (jog.hp <= 0) { jog.morto = true; toca('Death_A', 0.1); sistema('Você caiu em combate...', true, '☠'); setTimeout(() => { const st = status(); jog.hp = st.hp; jog.mp = st.mp; jog.morto = false; toca('Idle_A', 0); if (DG.ativo) saiDG(false); S.moedas = Math.floor(S.moedas * 0.9); salva(); sistema('Você acordou no hospital da Associação dos Caçadores.', false); }, 3000); } }
   function alvosNaFrente(r, arco) { const p = jog.g.position; return MON.filter(m => !m.morto && !m.sombra && m.dg === jog.emDG && m.g.visible).filter(m => { const dx = m.g.position.x - p.x, dz = m.g.position.z - p.z, d = Math.hypot(dx, dz); if (d > r + m.raio) return false; const a = Math.atan2(dx, dz); return Math.abs(Math.atan2(Math.sin(a - jog.ry), Math.cos(a - jog.ry))) < arco; }); }
@@ -461,7 +465,7 @@
   const tap = (el, fn) => { el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false }); el.addEventListener('mousedown', e => { e.stopPropagation(); fn(); }); };
   let segura = false; $('bAtk').addEventListener('touchstart', e => { e.preventDefault(); segura = true; atacar(); }, { passive: false }); $('bAtk').addEventListener('touchend', () => { segura = false; }); $('bAtk').addEventListener('mousedown', () => { segura = true; atacar(); }); addEventListener('mouseup', () => { segura = false; });
   tap($('bDash'), dash); tap($('bSkill'), habilidade); tap($('bArise'), erguer); tap($('bEntrar'), () => { const p = portalPerto(); if (p) entraDG(p); });
-  function portalPerto() { if (jog.emDG) return null; const q = jog.g.position; return POR.find(p => p.d.estado === 'aberto' && Math.hypot(p.d.x - q.x, p.d.z - q.z) < 4.5 * RANKS[p.d.rank].tam); }
+  function portalPerto() { if (jog.emDG || jog.emSala) return null; const q = jog.g.position; return POR.find(p => p.d.estado === 'aberto' && Math.hypot(p.d.x - q.x, p.d.z - q.z) < 4.5 * RANKS[p.d.rank].tam); }
   // lista de portais
   let alvoGuia = null;
   function painelPortais() { const el = $('painel'); const q = jog.g.position; const lst = POR.slice().sort((a, b) => ORDEM.indexOf(a.d.rank) - ORDEM.indexOf(b.d.rank));
@@ -471,7 +475,7 @@
 
   // ---------------- HUD e minimapa ----------------
   const mm = $('mmc').getContext('2d');
-  function hud() { const st = status(); $('sNome').textContent = S.nome; $('sRank').textContent = RANK_CAC(S.nv); $('sNv').textContent = 'Nv ' + S.nv;
+  function hud() { const st = status(); $('sNome').textContent = S.nome; $('sRank').textContent = RANK_CAC(); $('sRank').style.background = S.rank ? CL(S.rank)[2] : '#58c8ff'; $('sNv').textContent = 'Nv ' + S.nv + (S.despertar ? '  ⚡DUPLO' : ''); if (0) $('sNv').textContent = 'Nv ' + S.nv;
     $('hp').firstChild.style.transform = `scaleX(${clamp(jog.hp / st.hp, 0, 1)})`; $('mp').firstChild.style.transform = `scaleX(${clamp(jog.mp / st.mp, 0, 1)})`; $('xp').firstChild.style.transform = `scaleX(${clamp(S.xp / xpPara(S.nv), 0, 1)})`;
     $('hpT').textContent = Math.max(0, Math.round(jog.hp)) + ' / ' + st.hp; $('mpT').textContent = Math.round(jog.mp) + ' / ' + st.mp; $('moedas').textContent = '💰 ' + S.moedas.toLocaleString('pt-BR') + '   👤 Sombras: ' + AMIGOS().length;
     $('bSkill').classList.toggle('cd', jog.skillCd > 0 || jog.mp < 20); $('bDash').classList.toggle('cd', jog.dashCd > 0); $('bArise').style.display = essenciaPerto() ? 'flex' : 'none'; $('bEntrar').style.display = portalPerto() ? 'flex' : 'none';
@@ -485,13 +489,80 @@
     // letras dos portais na borda do minimapa
     if (!jog.emDG) POR.forEach(p => { const dx = p.d.x - q.x, dz = p.d.z - q.z; const a = Math.atan2(dz, dx) + camYaw; const d = Math.min(Math.hypot(dx, dz) * esc, W / 2 - 16); const x = W / 2 + Math.cos(a) * d, y = W / 2 + Math.sin(a) * d; mm.fillStyle = '#05070d'; mm.beginPath(); mm.arc(x, y, 12, 0, 7); mm.fill(); mm.fillStyle = RANKS[p.d.rank].cor; mm.font = '900 18px system-ui'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillText(p.d.rank, x, y + 1); });
     // seta até o portal marcado
-    const seta = $('seta'); if (alvoGuia && POR.includes(alvoGuia) && !jog.emDG) { const dx = alvoGuia.d.x - q.x, dz = alvoGuia.d.z - q.z; if (Math.hypot(dx, dz) < 6) { alvoGuia = null; seta.style.display = 'none'; } else { const a = camYaw + Math.PI - Math.atan2(dx, dz); seta.style.display = 'block'; seta.style.left = (innerWidth / 2 + Math.sin(a) * 90 - 13) + 'px'; seta.style.top = (innerHeight / 2 - Math.cos(a) * 90 - 16) + 'px'; seta.style.transform = `rotate(${a - Math.PI / 2}rad)`; } } else seta.style.display = 'none'; }
+    const seta = $('seta'); if (alvoGuia && (alvoGuia.fixo || POR.includes(alvoGuia)) && !jog.emDG && !jog.emSala) { const dx = alvoGuia.d.x - q.x, dz = alvoGuia.d.z - q.z; if (Math.hypot(dx, dz) < 6) { alvoGuia = null; seta.style.display = 'none'; } else { const a = camYaw + Math.PI - Math.atan2(dx, dz); seta.style.display = 'block'; seta.style.left = (innerWidth / 2 + Math.sin(a) * 90 - 13) + 'px'; seta.style.top = (innerHeight / 2 - Math.cos(a) * 90 - 16) + 'px'; seta.style.transform = `rotate(${a - Math.PI / 2}rad)`; } } else seta.style.display = 'none'; }
 
   // ---------------- DIA E NOITE (1 dia do jogo = 20 minutos) ----------------
   let hora = 10;
-  function ceuFrame(dt) { if (jog.emDG) return; hora = (hora + dt * 24 / 1200) % 24; const n = hora < 5.5 || hora > 19.5 ? 1 : hora < 7 ? 1 - (hora - 5.5) / 1.5 : hora > 18 ? (hora - 18) / 1.5 : 0; U_NOITE.value = n;
+  function ceuFrame(dt) { if (jog.emDG || jog.emSala) return; hora = (hora + dt * 24 / 1200) % 24; const n = hora < 5.5 || hora > 19.5 ? 1 : hora < 7 ? 1 - (hora - 5.5) / 1.5 : hora > 18 ? (hora - 18) / 1.5 : 0; U_NOITE.value = n;
     const ca = new T.Color('#4d8ee0').lerp(new T.Color('#05081c'), n), cb = new T.Color('#cfe2f6').lerp(new T.Color('#1a2448'), n); const por = hora > 17 && hora < 19.5 ? Math.sin((hora - 17) / 2.5 * Math.PI) : 0; cb.lerp(new T.Color('#ff9a5a'), por * 0.6);
     pintaCeu('#' + ca.getHexString(), '#' + cb.getHexString()); scene.fog.color.copy(cb); hemi.intensity = lerp(1.1, 0.35, n); sol.intensity = lerp(2.2, 0.25, n); sol.color.set(n > 0.5 ? '#8aa8ff' : '#fff3dc'); LUZES.forEach(l => l.material.color.set(n > 0.3 ? '#fff0b0' : '#9a9a9a')); }
+
+
+  // ================= ASSOCIAÇÃO DOS CAÇADORES =================
+  const ASSOC = { i: -1 }; { let bd = 1e9; lotes.forEach((L, i) => { const d = Math.hypot(L.x - (p0.x + 25), L.z - (p0.z + 25)); if (d < bd) { bd = d; ASSOC.i = i; } }); COL[ASSOC.i].assoc = true; }
+  function portaAssoc() { const b = COL[ASSOC.i], cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2; // porta no lado que dá pra rua mais perto do centro
+    const L = lotes[ASSOC.i], qx = Math.floor((L.x + MEIO) / BL), qz = Math.floor((L.z + MEIO) / BL), bx0 = qx * BL + RUA + CAL - MEIO, bz0 = qz * BL + RUA + CAL - MEIO, lb = BL - RUA - 2 * CAL, bx1 = bx0 + lb, bz1 = bz0 + lb;
+    const op = [[b.x0 - bx0, bx0 - 1.2, cz, -Math.PI / 2], [bx1 - b.x1, bx1 + 1.2, cz, Math.PI / 2], [b.z0 - bz0, cx, bz0 - 1.2, Math.PI], [bz1 - b.z1, cx, bz1 + 1.2, 0]].filter(o => o[0] < 3.5).map(o => o.slice(1));
+    let best = op[0] || [b.x0 - 1.6, cz, -Math.PI / 2], bd = 1e9; op.forEach(o => { const d = Math.hypot(o[0] - p0.x, o[1] - p0.z); if (d < bd) { bd = d; best = o; } }); return best; }
+  const assocG = grp(scene); { const anel = new T.Mesh(new T.RingGeometry(0.9, 1.25, 40), new T.MeshBasicMaterial({ color: '#58c8ff', transparent: true, opacity: 0.85, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })); anel.rotation.x = -Math.PI / 2; anel.position.y = 0.08; assocG.add(anel);
+    const luz = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 3.2, 24, 1, true), new T.MeshBasicMaterial({ color: '#58c8ff', transparent: true, opacity: 0.16, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })); luz.position.y = 1.6; assocG.add(luz);
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 200; const g = c.getContext('2d'); g.fillStyle = 'rgba(6,14,30,.85)'; g.fillRect(0, 0, 1024, 200); g.strokeStyle = '#58c8ff'; g.lineWidth = 8; g.strokeRect(6, 6, 1012, 188);
+    g.fillStyle = '#58c8ff'; g.font = '900 70px system-ui'; g.textAlign = 'center'; g.fillText('ASSOCIAÇÃO DOS', 512, 88); g.fillStyle = '#e8f4ff'; g.fillText('CAÇADORES', 512, 168);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const pl = new T.Sprite(new T.SpriteMaterial({ map: t, depthWrite: false })); pl.scale.set(8, 1.56, 1); pl.position.y = 5.2; assocG.add(pl); assocG.userData.anel = anel; }
+  // sala de dentro (longe da cidade; o design definitivo vem depois)
+  const SALA = { g: grp(scene, 3000, 0, 3000), W: 15, D: 13 }; { const g = SALA.g, W = SALA.W, D = SALA.D;
+    const piso = new T.Mesh(new T.PlaneGeometry(W * 2, D * 2), new T.MeshStandardMaterial({ color: '#3a4658', roughness: 0.4, metalness: 0.1 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; g.add(piso);
+    const parede = new T.MeshLambertMaterial({ color: '#3a4a64', emissive: '#0c1626' }); [[0, -D, W * 2, 0], [0, D, W * 2, Math.PI], [-W, 0, D * 2, Math.PI / 2], [W, 0, D * 2, -Math.PI / 2]].forEach(([x, z, l, r]) => { const m = new T.Mesh(new T.PlaneGeometry(l, 8), parede); m.position.set(x, 4, z); m.rotation.y = r; g.add(m);
+      const f = new T.Mesh(new T.PlaneGeometry(l, 0.12), glowM('#58c8ff')); f.position.set(x, 2.2, z); f.rotation.y = r; f.position.addScaledVector(new T.Vector3(Math.sin(r), 0, Math.cos(r)), 0.02); g.add(f); });
+    const teto = new T.Mesh(new T.PlaneGeometry(W * 2, D * 2), new T.MeshLambertMaterial({ color: '#141a24' })); teto.rotation.x = Math.PI / 2; teto.position.y = 8; g.add(teto);
+    for (let i = -2; i <= 2; i++) { const l = new T.Mesh(new T.PlaneGeometry(1.2, 6), glowM('#cfe8ff')); l.rotation.x = Math.PI / 2; l.position.set(i * 5.5, 7.95, 0); g.add(l); }
+    // balcão da recepção e o emblema
+    P(g, 'caixa', '#3a4458', -9, 0.55, -6, 6, 1.1, 1.4); P(g, 'caixa', '#58c8ff', -9, 1.12, -6, 6.05, 0.04, 1.45, 0, 0, 0, true);
+    const em = new T.Mesh(new T.RingGeometry(1.6, 2, 6), glowM('#58c8ff')); em.position.set(0, 5, -D + 0.05); g.add(em); const em2 = new T.Mesh(new T.CircleGeometry(1.5, 6), new T.MeshBasicMaterial({ color: '#0c2a44' })); em2.position.set(0, 5, -D + 0.04); g.add(em2);
+    // roleta: pedestal + anel holográfico
+    P(g, 'cil', '#2a3446', 0, 0.5, -4, 1.6, 1, 1.6); const an = new T.Mesh(new T.TorusGeometry(1.7, 0.06, 6, 48), glowM('#ffd23c')); an.position.set(0, 2.6, -4); g.add(an);
+    const hol = new T.Mesh(new T.CircleGeometry(1.6, 9), new T.MeshBasicMaterial({ color: '#58c8ff', transparent: true, opacity: 0.35, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })); hol.position.set(0, 2.6, -4); g.add(hol); SALA.anel = an; SALA.hol = hol;
+    const b1 = brilho('#58c8ff', 6, 0.4); b1.position.set(0, 2.6, -4); g.add(b1);
+    // porta de saída
+    const pt = new T.Mesh(new T.PlaneGeometry(2.4, 3.4), new T.MeshBasicMaterial({ color: '#58c8ff', transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false })); pt.position.set(0, 1.7, D - 0.05); pt.rotation.y = Math.PI; g.add(pt);
+    const l2 = new T.PointLight('#cfe8ff', 60, 40, 1); l2.position.set(0, 6, 0); g.add(l2); }
+  function limitaSala(p, m) { const c = SALA.g.position, k = m || 0.6; p.x = clamp(p.x, c.x - SALA.W + k, c.x + SALA.W - k); p.z = clamp(p.z, c.z - SALA.D + k, c.z + SALA.D - k); }
+  function perto(x, z, r) { const q = jog.g.position; return Math.hypot(q.x - x, q.z - z) < r; }
+  function entraAssoc() { fade(() => { jog.emSala = true; jog.posCidade = jog.g.position.clone(); const c = SALA.g.position; jog.g.position.set(c.x, 0, c.z + 3); jog.ry = Math.PI; camYaw = 0; camDist = 7; camPitch = 0.3;
+      scene.fog.color.set('#0a1220'); scene.fog.near = 30; scene.fog.far = 80; pintaCeu('#0a1220', '#0a1220'); hemi.intensity = 1.3; sol.intensity = 0.7; U_NOITE.value = 0; $('mm').style.display = $('btnPortais').style.display = 'none';
+      AMIGOS().forEach((m, i) => { m.g.position.set(c.x - 2 + i, 0, c.z + SALA.D - 4); });
+      sistema('Bem-vindo à <b>Associação dos Caçadores</b>.' + (S.giros > 0 ? ` Você tem <b>${S.giros}</b> giro(s) na roleta de classificação.` : ''), false, '🏛 ASSOCIAÇÃO'); }); }
+  function saiAssoc() { fade(() => { jog.emSala = false; const [x, z] = portaAssoc(); jog.g.position.set(x, 0, z); scene.fog.near = 90; scene.fog.far = 330; $('mm').style.display = $('btnPortais').style.display = ''; AMIGOS().forEach((m, i) => { m.g.position.set(x - 1.5 - i, 0, z - 1.5); }); }); }
+  // botão de contexto (Associação / roleta / sair)
+  const bA = document.createElement('button'); bA.className = 'bt sis'; bA.id = 'bAssoc'; bA.style.cssText = 'left:50%;bottom:160px;transform:translateX(-50%);width:auto;height:auto;border-radius:8px;padding:10px 22px;font-size:15px;display:none'; document.body.appendChild(bA);
+  let acaoA = null; tap(bA, () => acaoA && acaoA());
+  function assocFrame(dt) { const [x, z, r] = portaAssoc(); assocG.position.set(x, 0, z); assocG.visible = !jog.emDG; assocG.userData.anel.rotation.z += dt;
+    SALA.anel.rotation.z += dt * 0.8; SALA.hol.rotation.z -= dt * 0.5; let txt = null; acaoA = null;
+    if (jog.emSala) { const c = SALA.g.position; if (perto(c.x, c.z - 4, 3.2)) { txt = '🎰 Roleta de classificação (' + S.giros + ' giro' + (S.giros === 1 ? '' : 's') + ')'; acaoA = abreRoleta; } else if (perto(c.x, c.z + SALA.D - 1, 2.6)) { txt = '🚪 Sair da Associação'; acaoA = saiAssoc; } }
+    else if (!jog.emDG && perto(x, z, 2.6)) { txt = '🏛 Entrar na Associação'; acaoA = entraAssoc; }
+    bA.style.display = txt ? 'block' : 'none'; if (txt && bA.textContent !== txt) bA.textContent = txt; }
+  // metas de nível: +1 giro em 10, 30, 50 e 70; Despertar Duplo no 100
+  function verificaMetas() { S.metas = S.metas || []; [10, 30, 50, 70].forEach(n => { if (S.nv >= n && !S.metas.includes(n)) { S.metas.push(n); S.giros = (S.giros || 0) + 1; sistema(`Meta do <b>nível ${n}</b> alcançada! Você ganhou <b>+1 giro</b> na roleta de classificação.`, false, '🎰 RECOMPENSA'); } });
+    if (S.nv >= 100 && !S.despertar) { S.despertar = true; sistema('<b>DESPERTAR DUPLO</b> liberado! Seu perfil agora tem permissão de Despertar Duplo.', false, '⚡ DESPERTAR DUPLO'); } salva(); }
+  // ---- roleta ----
+  const RL = document.createElement('div'); RL.className = 'sis'; RL.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;width:min(92vw,400px);padding:14px;display:none;text-align:center';
+  RL.innerHTML = '<h3 style="margin:0 0 4px;letter-spacing:3px;font-size:14px;color:#58c8ff">ROLETA DE CLASSIFICAÇÃO</h3><div id="rlInfo" style="font-size:12px;opacity:.85;margin-bottom:8px"></div><div style="position:relative;width:280px;height:280px;margin:0 auto"><canvas id="rlC" width="560" height="560" style="width:280px;height:280px"></canvas><div style="position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid #fff;filter:drop-shadow(0 0 6px #58c8ff)"></div></div><div id="rlRes" style="min-height:44px;margin-top:8px;font-size:15px"></div><div style="display:flex;gap:8px;margin-top:6px"><button id="rlGira" class="fx" style="flex:1;padding:10px;border-radius:6px;border:1.5px solid #ffd23c;background:rgba(255,210,60,.15);color:#fff;font-weight:900">GIRAR</button><button id="rlFecha" class="fx" style="flex:1;padding:10px;border-radius:6px;border:1.5px solid #58c8ff;background:transparent;color:#e8f4ff;font-weight:700">Fechar</button></div><div style="font-size:10px;opacity:.6;margin-top:8px">Chances: F 30% · E 25% · D 18% · C 12% · B 8% · A 4,5% · S 1,7% · SS 0,5% · SSS 0,3%</div>';
+  document.body.appendChild(RL); const rlC = $('rlC').getContext('2d'); let rlAng = 0, rlGirando = false; const NS = CLASSES.length, FATIA = Math.PI * 2 / NS;
+  function desenhaRoleta() { const g = rlC; g.clearRect(0, 0, 560, 560); g.save(); g.translate(280, 280); g.rotate(rlAng);
+    CLASSES.forEach((c, i) => { const a0 = -Math.PI / 2 + i * FATIA - FATIA / 2; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 268, a0, a0 + FATIA); g.closePath(); g.fillStyle = i % 2 ? '#0c1626' : '#122038'; g.fill(); g.strokeStyle = '#58c8ff'; g.lineWidth = 3; g.stroke();
+      g.save(); g.rotate(a0 + FATIA / 2); g.fillStyle = c[2]; g.font = '900 ' + (c[0].length > 2 ? 46 : 54) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = c[2]; g.shadowBlur = 16; g.fillText(c[0], 190, 0); g.restore(); });
+    g.beginPath(); g.arc(0, 0, 60, 0, 7); g.fillStyle = '#05070d'; g.fill(); g.strokeStyle = '#ffd23c'; g.lineWidth = 5; g.stroke(); g.restore(); }
+  function infoRoleta() { $('rlInfo').innerHTML = `Classificação atual: <b style="color:${S.rank ? CL(S.rank)[2] : '#58c8ff'}">${S.rank || 'nenhuma'}</b> · Giros: <b>${S.giros}</b>` + (S.despertar ? ' · <b style="color:#ffd23c">⚡ Despertar Duplo</b>' : ''); $('rlGira').disabled = rlGirando || S.giros <= 0; $('rlGira').style.opacity = $('rlGira').disabled ? 0.4 : 1; }
+  function abreRoleta() { RL.style.display = 'block'; $('rlRes').innerHTML = S.giros > 0 ? 'Toque em <b>GIRAR</b>.' : 'Sem giros. Ganhe mais nos níveis <b>10, 30, 50 e 70</b>.'; desenhaRoleta(); infoRoleta(); }
+  function sorteiaClasse() { let t = Math.random() * 100; for (const c of CLASSES) { t -= c[1]; if (t <= 0) return c; } return CLASSES[0]; }
+  function gira() { if (rlGirando || S.giros <= 0) return; rlGirando = true; S.giros--; salva(); infoRoleta(); $('rlRes').innerHTML = '...'; const c = sorteiaClasse(), i = CLASSES.indexOf(c);
+    const alvo = -i * FATIA + (Math.random() - 0.5) * FATIA * 0.7, voltas = Math.PI * 2 * (5 + Math.floor(Math.random() * 3)); const ini = rlAng, fim = ini - ((ini % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) + voltas + alvo, t0 = performance.now(), dur = 4200;
+    const passo = () => { const u = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - u, 3.2); rlAng = ini + (fim - ini) * e; desenhaRoleta(); if (u < 1) { if (Math.random() < 0.3) bip(600 + Math.random() * 300); requestAnimationFrame(passo); } else fimGiro(c); }; passo(); }
+  function fimGiro(c) { rlGirando = false; const antes = S.rank, melhor = !antes || CLASSES.indexOf(c) > CLASSES.findIndex(x => x[0] === antes);
+    if (melhor) { S.rank = c[0]; const st = status(); jog.hp = st.hp; jog.mp = st.mp; } salva();
+    $('rlRes').innerHTML = `Resultado: <b style="font-size:26px;color:${c[2]};text-shadow:0 0 12px ${c[2]}">${c[0]}</b><br><small>${melhor ? 'Nova classificação de caçador!' : 'Você manteve a sua classificação ' + antes + ' (é melhor).'}</small>`;
+    sistema(melhor ? `Você foi classificado como Caçador de <b>Classe ${c[0]}</b>!` : `A roleta deu <b>${c[0]}</b>. Você continua <b>Classe ${antes}</b>.`, false, '🎰 CLASSIFICAÇÃO'); if (c[0] === 'SSS' || c[0] === 'SS') { tremor = 0.5; bip(1200); } infoRoleta(); }
+  tap($('rlGira'), gira); tap($('rlFecha'), () => { if (!rlGirando) RL.style.display = 'none'; });
 
   // ---------------- LAÇO ----------------
   const _f = new T.Vector3(); let t0 = performance.now(), salvaT = 0;
@@ -501,14 +572,15 @@
     jog.atkT += dt; jog.dashCd -= dt; jog.skillCd -= dt; jog.invT -= dt; jog.mp = Math.min(st.mp, jog.mp + dt * 2.5); if (!jog.morto) jog.hp = Math.min(st.hp, jog.hp + dt * (jog.emDG ? 0.5 : 2));
     if (!jog.morto) { if (jog.dashT > 0) { jog.dashT -= dt; p.x += Math.sin(jog.ry) * 30 * dt; p.z += Math.cos(jog.ry) * 30 * dt; }
       else if (mag > 0.08 && jog.atkT > 0.3) { const ang = Math.atan2(mx, mz) + camYaw; jog.ry += Math.atan2(Math.sin(ang - jog.ry), Math.cos(ang - jog.ry)) * Math.min(1, dt * 12); const v = mag > 0.75 ? 7.5 : 3.2 * (mag / 0.75) + 1; p.x += Math.sin(ang) * v * mag * dt; p.z += Math.cos(ang) * v * mag * dt; jog.vel = v * mag; } else jog.vel = 0;
-      if (jog.emDG) limitaDG(p); else colide(p, 0.45); if (segura) atacar(); }
+      if (jog.emDG) limitaDG(p); else if (jog.emSala) limitaSala(p); else colide(p, 0.45); if (segura) atacar(); }
     jog.g.rotation.y = jog.ry;
     if (ANI.mix) { if (!jog.morto && jog.atkT > 0.32) { if (jog.vel > 5) toca('Running_A'); else if (jog.vel > 0.3) toca('Walking_A'); else toca('Idle_A', 0.25); } ANI.mix.update(dt); }
     // mundo
-    transitoFrame(dt); pedsFrame(dt); portaisFrame(dt); dgFrame(dt); MON.slice().forEach(m => monstroFrame(m, dt)); fxFrame(dt); numFrame(dt); ceuFrame(dt);
+    transitoFrame(dt); pedsFrame(dt); assocFrame(dt); portaisFrame(dt); dgFrame(dt); MON.slice().forEach(m => monstroFrame(m, dt)); fxFrame(dt); numFrame(dt); ceuFrame(dt);
     // câmera
     const alvoY = p.y + 1.4; _f.set(p.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist, alvoY + Math.sin(camPitch) * camDist, p.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist);
-    if (!jog.emDG) { // câmera não entra nos prédios
+    if (jog.emSala) { const dx = _f.x - p.x, dz = _f.z - p.z; _f.x = p.x + dx * 0.6; _f.z = p.z + dz * 0.6; limitaSala(_f, 1); }
+    if (!jog.emDG && !jog.emSala) { // câmera não entra nos prédios
       const ox = p.x, oy = alvoY, oz = p.z; let k = 1; for (let i = 1; i <= 16; i++) { const u = i / 16, x = lerp(ox, _f.x, u), y = lerp(oy, _f.y, u), z = lerp(oz, _f.z, u);
         if (COL.some(b => !b.morto && x > b.x0 - 0.4 && x < b.x1 + 0.4 && z > b.z0 - 0.4 && z < b.z1 + 0.4 && y < b.h + 0.5)) { k = Math.max(0.15, (i - 1) / 16); break; } }
       _f.set(lerp(ox, _f.x, k), lerp(oy, _f.y, k), lerp(oz, _f.z, k)); }
@@ -520,7 +592,8 @@
   // ---------------- COMEÇO ----------------
   function portalTeste() { if (POR.some(p => p.d.teste)) return; const d = { id: 'teste', teste: true, rank: 'S', x: p0.x - 22, z: p0.z - 6, ry: Math.PI / 2, nasce: Date.now(), quebra: 1e15, estado: 'aberto' }; criaPortalVisual(d); }
   function comeca() { if (S.nv < 70) { S.nv = 70; S.xp = 0; salva(); } // caçador já começa no Rank S (pra testar)
-    const st = status(); jog.hp = st.hp; jog.mp = st.mp; portalTeste();
+    if (S.giros == null) S.giros = 1; verificaMetas(); const st = status(); jog.hp = st.hp; jog.mp = st.mp; portalTeste();
+    if (!S.rank) { setTimeout(() => { const [x, z] = portaAssoc(); alvoGuia = { fixo: true, d: { x, z } }; sistema('Você ainda não tem classificação. Vá até a <b>Associação dos Caçadores</b> (siga a seta) e gire a roleta.', false, '🏛 ASSOCIAÇÃO'); }, 9000); }
     S.portais.forEach(d => criaPortalVisual(d));
     if (S.novo) { S.novo = false; // primeira vez: uns portais de cada classe pra você ver (um deles quase quebrando)
       novoPortal('D', 0, false); novoPortal('C', 5 * HORA, false); novoPortal('B', 12 * HORA, false); novoPortal('A', 20 * HORA, false); novoPortal('S', 2 * HORA, false); const q = novoPortal('D', DIA - 75e3, false);
@@ -530,7 +603,6 @@
       setTimeout(() => sistema('Um portal de <b>Classe D</b> perto de você vai quebrar em <b>1 minuto</b>!', true), 6000); }
     for (let i = 0; i < Math.min(6, S.sombras || 0); i++) { const s = criaMonstro(['goblin', 'lobo', 'orc'][i % 3], 'D', p0.x - 2 - i, p0.z - 2, { sombra: true }); s.hp = 999; s.vel = 5; }
     $('carregando').style.display = 'none'; requestAnimationFrame(loop); }
-  const p0 = jog.g.position.clone();
-  window.__jogo = { S, POR, MON, jog, TRANS, PEDS, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
+  window.__jogo = { S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
   carregaCacador().finally(comeca);
 })();
