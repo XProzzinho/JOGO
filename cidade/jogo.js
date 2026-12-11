@@ -239,7 +239,16 @@
   function numFrame(dt) { for (let i = NUMS.length - 1; i >= 0; i--) { const n = NUMS[i]; n.t += dt; n.p.y += dt * 1.4; _v.copy(n.p).project(cam); n.el.style.left = ((_v.x * 0.5 + 0.5) * innerWidth - 20) + 'px'; n.el.style.top = ((-_v.y * 0.5 + 0.5) * innerHeight) + 'px'; n.el.style.opacity = 1 - n.t; if (n.t > 1 || _v.z > 1) { n.el.remove(); NUMS.splice(i, 1); } } }
 
   // ---------------- SISTEMA (mensagens) ----------------
-  function sistema(txt, perigo, tit) { const el = document.createElement('div'); el.className = 'sis msg' + (perigo ? ' perigo' : ''); el.innerHTML = `<span class="tit">${tit || (perigo ? '⚠ ALERTA' : 'SISTEMA')}</span>${txt}`; $('msgs').appendChild(el); setTimeout(() => { el.style.transition = 'opacity .5s'; el.style.opacity = 0; setTimeout(() => el.remove(), 520); }, perigo ? 6500 : 4500); bip(perigo ? 220 : 880); }
+  // notificações em pílula: uma por vez no topo; iguais viram contador (x2, x3...)
+  const FILA = []; let notAtual = null, notT = 0;
+  function sistema(txt, perigo, tit) { tit = tit || (perigo ? '⚠ ALERTA' : 'SISTEMA'); const chave = tit + '|' + txt; bip(perigo ? 220 : 880);
+    if (notAtual && notAtual.chave === chave) { notAtual.n++; notAtual.x.textContent = 'x' + notAtual.n; notAtual.x.style.display = ''; notT = Math.max(notT, 1.6); notAtual.el.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 220); return; }
+    const q = FILA.find(f => f.chave === chave); if (q) { q.n++; return; }
+    FILA.push({ chave, txt, perigo, tit, n: 1 }); if (FILA.length > 5) { const k = FILA.findIndex(f => !f.perigo); FILA.splice(k >= 0 ? k : 0, 1); } if (!notAtual) proxNot(); }
+  function proxNot() { const f = FILA.shift(); if (!f) { notAtual = null; return; } const m = f.tit.match(/^(\p{Extended_Pictographic}️?|\[[^\]]*\]|[⚠✅⬆☠⚔🌀])\s*/u); const ic = m && !m[0].startsWith('[') ? m[1] : (f.perigo ? '⚠️' : '🔷'); const titulo = f.tit.replace(m ? m[0] : '', '').replace(/[\[\]]/g, '').trim() || 'Sistema';
+    const el = document.createElement('div'); el.className = 'pilula' + (f.perigo ? ' perigo' : ''); el.innerHTML = `<span class="ic">${ic}</span><span class="tx"><b>${titulo.charAt(0) + titulo.slice(1).toLowerCase()}</b> · ${f.txt}</span><span class="x"${f.n > 1 ? '' : ' style="display:none"'}>x${f.n}</span>`;
+    $('msgs').innerHTML = ''; $('msgs').appendChild(el); notAtual = { chave: f.chave, el, x: el.querySelector('.x'), n: f.n }; notT = f.perigo ? 4.2 : 2.8; }
+  setInterval(() => { if (!notAtual) return; notT -= 0.1; if (notT <= 0) { const el = notAtual.el; el.style.transition = 'opacity .25s, transform .25s'; el.style.opacity = 0; el.style.transform = 'translateY(-8px)'; notAtual = { chave: null }; setTimeout(() => { el.remove(); proxNot(); }, 260); } }, 100);
   let AC = null; function bip(f) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = 'triangle'; g.gain.setValueAtTime(0.06, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.25); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.26); } catch (e) {} }
 
   // ---------------- SALVAR ----------------
