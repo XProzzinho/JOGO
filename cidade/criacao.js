@@ -4,7 +4,7 @@
 // =====================================================================================
 (function () {
   const J = window.__jogo; if (!J) return; const S = J.S, $ = id => document.getElementById(id);
-  const CORPOS = [['codigo', 'Original (código)'], ['Rogue_Hooded', 'Encapuzado'], ['Knight', 'Cavaleiro'], ['Barbarian', 'Bárbaro'], ['Mage', 'Maga'], ['Rogue', 'Ladina'], ['Ranger', 'Patrulheiro'], ['Druid', 'Druida'], ['Engineer', 'Engenheiro']];
+  const CORPOS = [['lp:Lutador', 'Lutador'], ['lp:Lutadora', 'Lutadora'], ['lp:Cowboy', 'Cowboy'], ['lp:Cowgirl', 'Cowgirl'], ['lp:Guerreiro1', 'Viking'], ['lp:Guerreiro2', 'Gladiador'], ['lp:Guerreiro3', 'Espartano']];
   const PELES = ['#f2c9a8', '#f2b48e', '#e8b090', '#c88a60', '#9a6440', '#6a4028']; const CABC = ['#1c1a28', '#5a3a22', '#c89a4a', '#e8e0d0', '#c8402a', '#3a6aff', '#8a4aff', '#2ab87a']; const ROUPAS = ['#2c3e5e', '#1a1a22', '#8a1a2a', '#2a6a3a', '#6a4a2a', '#4a2a6a', '#c8c8d0', '#d87a1a'];
   const MASC_IC = { peste: '🐦', alpaca: '🦙', alpacaPirata: '🏴‍☠️', alpacaBruxa: '🧙', alpacaDiabo: '😈', alpacaAnjo: '😇', demonio: '👹', led: '💡', abobora: '🎃' };
   const css = document.createElement('style'); css.textContent = `
@@ -28,13 +28,13 @@
   let V = null, fixo = null, primeira = false;
   function desenha() { el.innerHTML = `<div class="pn sis"><h3>${primeira ? 'CRIAR CAÇADOR' : 'APARÊNCIA'}</h3>
     <div class="tt">Nome</div><input id="cNomeIn" maxlength="16" value="${(V.nome || '').replace(/"/g, '')}" placeholder="Nome do caçador">
-    <div class="tt">Corpo</div><div class="gr">${CORPOS.map(([k, n]) => `<div class="op${V.corpo === k ? ' sel' : ''}" data-corpo="${k}">${k === 'codigo' ? '<span class="e" style="font-size:34px;line-height:52px">🧍</span>' : `<img src="../icones/kk_${k}.png">`}${n}</div>`).join('')}</div>
+    <div class="tt">Corpo</div><div class="gr">${CORPOS.map(([k, n]) => `<div class="op${V.corpo === k ? ' sel' : ''}" data-corpo="${k}"><img src="../icones/lp_${k.slice(3)}.png">${n}</div>`).join('')}</div>
     ${V.corpo === 'codigo' ? `<div class="tt">Cabelo</div><div class="gr">${LP_CABELOS.map(([k, n]) => `<div class="op${(V.cabelo || 'espetado') === k ? ' sel' : ''}" data-cab="${k}">${n}</div>`).join('')}</div>
       <div class="tt">Cor do cabelo</div><div>${CABC.map(c => `<span class="pele${(V.cabC || CABC[0]) === c ? ' sel' : ''}" data-cabc="${c}" style="background:${c}"></span>`).join('')}</div>
       <div class="tt">Cor da roupa</div><div>${ROUPAS.map(c => `<span class="pele${(V.roupa || ROUPAS[0]) === c ? ' sel' : ''}" data-roupa="${c}" style="background:${c}"></span>`).join('')}</div>
       <div class="tt">Cor da pele</div><div>${PELES.map(c => `<span class="pele${V.pele === c ? ' sel' : ''}" data-pele="${c}" style="background:${c}"></span>`).join('')}</div>` : ''}
-    <div class="tt">Rosto de adulto</div><div class="gr"><div class="op${!V.rosto ? ' sel' : ''}" data-rosto=""><span class="e">🙂</span>Original</div>${Object.entries(J.ROSTOS).map(([k, r]) => `<div class="op${V.rosto === k ? ' sel' : ''}" data-rosto="${k}"><span class="e">${k === 'homem' ? '🧔' : '👩'}</span>${r[1]}</div>`).join('')}</div>
-    ${V.rosto && V.corpo !== 'codigo' ? `<div class="tt">Cor da pele</div><div>${PELES.map(c => `<span class="pele${V.pele === c ? ' sel' : ''}" data-pele="${c}" style="background:${c}"></span>`).join('')}</div>` : ''}
+    <div style="display:none"><div class="tt">Rosto de adulto</div><div class="gr"><div class="op${!V.rosto ? ' sel' : ''}" data-rosto=""><span class="e">🙂</span>Original</div>${Object.entries(J.ROSTOS).map(([k, r]) => `<div class="op${V.rosto === k ? ' sel' : ''}" data-rosto="${k}"><span class="e">${k === 'homem' ? '🧔' : '👩'}</span>${r[1]}</div>`).join('')}</div>
+    </div>${V.rosto && V.corpo !== 'codigo' ? `<div class="tt">Cor da pele</div><div>${PELES.map(c => `<span class="pele${V.pele === c ? ' sel' : ''}" data-pele="${c}" style="background:${c}"></span>`).join('')}</div>` : ''}
     <div class="tt">Máscara</div><div class="gr"><div class="op${!V.mascara ? ' sel' : ''}" data-masc=""><span class="e">🚫</span>Nenhuma</div>${Object.entries(J.MASCARAS).map(([k, m]) => `<div class="op${V.mascara === k ? ' sel' : ''}" data-masc="${k}"><span class="e">${MASC_IC[k] || '🎭'}</span>${m[1]}</div>`).join('')}</div>
     <button class="ok" id="cOk">${primeira ? 'COMEÇAR A CAÇADA' : 'SALVAR'}</button></div>
     <div class="gir"><button id="gEsq">⟲</button><button id="gDir">⟳</button></div>`;

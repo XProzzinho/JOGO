@@ -312,7 +312,7 @@
     jog.armaQ = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), fw.normalize()); jog.armaG = g; jog.armaPiv = piv; posArma(); }
   function posArma() { const g = jog.armaG; if (!g) return; if (!g.userData.kk) g.position.set(ESP.pos[0], ESP.pos[1], ESP.pos[2]).multiplyScalar(g.scale.x); jog.armaPiv.quaternion.copy(jog.armaQ).multiply(new T.Quaternion().setFromEuler(new T.Euler(ESP.rot[0], ESP.rot[1], ESP.rot[2]))); }
   // ---------- visual do personagem (escolhido na criação) ----------
-  S.visual = S.visual || { corpo: 'codigo', mascara: '', rosto: '', pele: '#f2b48e' }; if (!S.visual.lp) { S.visual.lp = 1; S.visual.corpo = 'codigo'; S.visual.cabelo = S.visual.cabelo || 'espetado'; S.criado = false; }
+  S.visual = S.visual || { corpo: 'codigo', mascara: '', rosto: '', pele: '#f2b48e' }; if (!S.visual.lp) { S.visual.lp = 1; S.visual.corpo = 'codigo'; S.visual.cabelo = S.visual.cabelo || 'espetado'; S.criado = false; } if (!S.visual.lp2) { S.visual.lp2 = 1; S.visual.corpo = 'lp:Lutador'; S.visual.rosto = ''; S.criado = false; }
   const ACESS = '../modelos/acessorios/'; const ACC_GLB = {}; let ACC_TEX = null, ACC_LUZ = null;
   const MASCARAS = { peste: ['SM_Plague_Mask', 'Bico da Peste', /Plague_Mask$/], alpaca: ['SM_Prop_Alpaca_Mask', 'Alpaca Descolada', /Alpaca_Mask$|Glasses/], alpacaPirata: ['SM_Prop_Alpaca_Mask', 'Alpaca Pirata', /Alpaca_Mask$|Eyepatch|Pirate_Hat/],
     alpacaBruxa: ['SM_Prop_Alpaca_Mask', 'Alpaca Bruxa', /Alpaca_Mask$|Witch_Hat/], alpacaDiabo: ['SM_Prop_Alpaca_Mask', 'Alpaca Diabo', /Alpaca_Mask$|Devil_Ears/], alpacaAnjo: ['SM_Prop_Alpaca_Mask', 'Alpaca Anjo', /Alpaca_Mask$|Halo/],
@@ -340,7 +340,8 @@
       o.traverse(m => { if (m.isMesh) { m.material = mt; m.visible = filtro.test(m.name.replace(/_\d+$/, '')); } }); const alp = /alpaca|abobora/i.test(V.mascara); const M = MPOS[V.mascara] || MPOS.rosto; poe(o, M[0], M[1], M[2]); } }
   async function trocaCorpo(nome) { S.visual.corpo = nome; salva(); if (jog.modelo) { jog.g.remove(jog.modelo); jog.modelo = null; jog.adagas = []; jog.armaG = null; } ANI.a = {}; ANI.atual = null; await carregaCacador(); }
   async function carregaCacador() { try { let g, quat = false, mx = false;
-      if (S.visual.corpo === 'codigo' && window.criaHeroiLP) { const o = criaHeroiLP(S.visual); o.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); jog.g.add(o); jog.g.remove(base.g); jog.modelo = o; jog.lp = o.userData.lp; ANI.mix = null; ANI.a = {};
+      const lpNome = (S.visual.corpo || '').startsWith('lp:') ? S.visual.corpo.slice(3) : null; let lpCena = null; if (lpNome) { try { lpCena = (await carrega('../modelos/lowpoly/' + lpNome + '.glb')).scene; } catch (e) { console.warn('lowpoly', e); } }
+      if ((S.visual.corpo === 'codigo' || lpCena) && window.criaHeroiLP) { const o = criaHeroiLP(S.visual); if (lpCena) vesteLowPoly(o, lpCena); o.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); jog.g.add(o); jog.g.remove(base.g); jog.modelo = o; jog.lp = o.userData.lp; ANI.mix = null; ANI.a = {};
         [['handslotr', 1], ['handslotl', -1]].forEach(([n]) => { const osso = o.getObjectByName(n); if (!osso) return; const d = grp(osso); P(d, 'caixa', '#1a1a22', 0, 0.06, 0, 0.05, 0.14, 0.05); P(d, 'caixa', '#3a2a5a', 0, 0.14, 0, 0.14, 0.03, 0.05); P(d, 'cone', '#c8d2e8', 0, 0.36, 0, 0.04, 0.42, 0.012); P(d, 'cone', '#8a6aff', 0, 0.36, 0, 0.012, 0.4, 0.004, 0, 0, 0, true); d.scale.setScalar(0.75); jog.adagas = (jog.adagas || []).concat(d); });
         if (S.equip) equipaArma(S.equip); vesteAcessorios(); return; }
       jog.lp = null;
