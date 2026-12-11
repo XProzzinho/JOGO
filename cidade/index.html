@@ -141,6 +141,13 @@
   #rlFecha, #painel .fx { background-image: url(ui/fechar.png) !important; aspect-ratio: 360 / 107; }
   #painel .fx { width: 60% !important; display: block; margin: 8px auto 0 !important; }
   .btMedir:disabled { filter: grayscale(.85) brightness(.7); opacity: 1; }
+  /* modo totem 3D: painel embaixo, o totem aparece no meio da tela */
+  #medicao.modo3d { top: auto; bottom: 8px; transform: translateX(-50%); width: min(96vw, 560px); }
+  #medicao.modo3d .medEsq { display: none; } #medicao.modo3d .medCorpo { flex-direction: column !important; gap: 0; }
+  #medicao.modo3d .medDir .res { margin: 2px 0 4px; } #medicao.modo3d .bts { flex-direction: row !important; } #medicao.modo3d .btMedir, #medicao.modo3d #rlFecha { min-height: 40px; }
+  @media (orientation: landscape) { #medicao.modo3d { left: auto; right: 10px; top: 50%; bottom: auto; transform: translateY(-50%); width: min(42vw, 320px); }
+    #medicao.modo3d .bts { flex-direction: column !important; gap: 6px; } #medicao.modo3d .medDir .res { margin: 10px 0; } }
+  #medicao.modo3d h3 { font-size: 14px !important; margin: 0 0 2px !important; } #medicao.modo3d .chances { display: none; }
 </style>
 </head>
 <body>

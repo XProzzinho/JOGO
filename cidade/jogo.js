@@ -501,6 +501,70 @@
     pintaCeu('#' + ca.getHexString(), '#' + cb.getHexString()); scene.fog.color.copy(cb); hemi.intensity = lerp(1.1, 0.35, n); sol.intensity = lerp(2.2, 0.25, n); sol.color.set(n > 0.5 ? '#8aa8ff' : '#fff3dc'); LUZES.forEach(l => l.material.color.set(n > 0.3 ? '#fff0b0' : '#9a9a9a')); }
 
 
+
+  const PODER = ['0', '100.000', '200.000', '300.000', '400.000', '600.000', '700.000', '800.990', '999.999+'];
+  // ================= TOTEM 3D DE MEDIÇÃO DE PODER =================
+  function criaTotem(pai, x, z) { const G3 = new T.Group(); G3.position.set(x, 0, z); pai.add(G3);
+    const tx = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+    // texturas procedurais: obsidiana, metal escovado, runas e círculo mágico
+    const obsMap = tx(256, 256, (g, w, h) => { g.fillStyle = '#0c1322'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1800; i++) { const v = 15 + Math.random() * 25 | 0; g.fillStyle = `rgb(${v},${v + 6},${v + 18})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = '#1e293b'; g.lineWidth = 3; for (let k = 32; k < w; k += 64) g.strokeRect(k - 24, 8, 48, h - 16); });
+    const metMap = tx(256, 256, (g, w, h) => { g.fillStyle = '#3a4658'; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { const v = 75 + Math.random() * 50 | 0, x = Math.random() * w, y = Math.random() * h; g.strokeStyle = `rgba(${v},${v + 12},${v + 28},.3)`; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 20 + Math.random() * 40); g.stroke(); } g.strokeStyle = '#1e293b'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); });
+    const runas = 'ᛟᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛞ';
+    const runMap = tx(128, 512, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(12, 12, w - 24, h - 24); g.font = 'bold 22px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (let y = 40, k = 0; y < h - 30; y += 36, k++) { g.beginPath(); g.moveTo(w / 2, y - 13); g.lineTo(w / 2 + 13, y); g.lineTo(w / 2, y + 13); g.lineTo(w / 2 - 13, y); g.closePath(); g.stroke(); g.fillStyle = '#fff'; g.fillText(runas[k % runas.length], w / 2, y + 1); } });
+    const circMap = tx(512, 512, (g, w) => { const c = w / 2; g.strokeStyle = g.fillStyle = '#fff'; [235, 222, 185, 177, 125].forEach((r, i) => { g.lineWidth = i % 2 ? 1.5 : 3; g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); });
+      for (let sft = 0; sft < 2; sft++) { g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 4; i++) { const a = i * Math.PI / 2 + sft * Math.PI / 4; i ? g.lineTo(c + Math.cos(a) * 177, c + Math.sin(a) * 177) : g.moveTo(c + Math.cos(a) * 177, c + Math.sin(a) * 177); } g.stroke(); }
+      g.font = 'bold 15px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; g.save(); g.translate(c + Math.cos(a) * 204, c + Math.sin(a) * 204); g.rotate(a + Math.PI / 2); g.fillText(runas[i % runas.length], 0, 0); g.restore(); } });
+    const obs = new T.MeshStandardMaterial({ map: obsMap, roughness: 0.4, metalness: 0.55 }), met = new T.MeshStandardMaterial({ map: metMap, roughness: 0.3, metalness: 0.85 });
+    const brilhoM = new T.MeshStandardMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 2.2, roughness: 0.2 });
+    const placaM = new T.MeshStandardMaterial({ color: '#091122', emissive: '#38bdf8', emissiveMap: runMap, emissiveIntensity: 2.2, roughness: 0.3, metalness: 0.7 });
+    const M = (geo, m, px, py, pz, ry) => { const o = new T.Mesh(geo, m); o.position.set(px, py, pz); if (ry) o.rotation.y = ry; o.castShadow = true; G3.add(o); return o; };
+    // círculo mágico no chão e feixe de luz
+    const circulo = new T.Mesh(new T.PlaneGeometry(8.8, 8.8), new T.MeshBasicMaterial({ map: circMap, color: '#38bdf8', transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false })); circulo.rotation.x = -Math.PI / 2; circulo.position.y = 0.02; G3.add(circulo);
+    const feixe = new T.Mesh(new T.CylinderGeometry(1.2, 3, 8, 24, 1, true), new T.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.06, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })); feixe.position.y = 4; G3.add(feixe);
+    // pedestal octogonal em camadas
+    M(new T.CylinderGeometry(2.1, 2.35, 0.32, 8), obs, 0, 0.16, 0, Math.PI / 8); M(new T.CylinderGeometry(1.65, 1.85, 0.28, 8), met, 0, 0.46, 0, Math.PI / 8); M(new T.CylinderGeometry(1.3, 1.45, 0.22, 8), obs, 0, 0.71, 0, Math.PI / 8);
+    const halo = M(new T.TorusGeometry(1.75, 0.035, 8, 48), brilhoM, 0, 0.61, 0); halo.rotation.x = Math.PI / 2;
+    const cacos = []; for (let i = 0; i < 4; i++) { const o = M(new T.OctahedronGeometry(0.14, 0), brilhoM, 0, 1, 0); o.scale.set(0.7, 1.8, 0.7); cacos.push(o); }
+    // pilares com placas rúnicas
+    const PH = 5, B0 = 0.82;
+    [-1, 1].forEach(sd => { const pg = new T.Group(); pg.position.set(sd * 0.68, B0, 0); G3.add(pg); const A = (geo, m, px, py, pz) => { const o = new T.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = true; pg.add(o); return o; };
+      A(new T.BoxGeometry(0.32, PH, 0.48), met, 0, PH / 2, 0); A(new T.BoxGeometry(0.24, PH - 0.3, 0.04), placaM, 0, PH / 2, 0.24); A(new T.BoxGeometry(0.06, PH - 0.1, 0.52), brilhoM, -sd * 0.16, PH / 2, 0);
+      const bt = A(new T.BoxGeometry(0.36, 1.1, 0.45), obs, sd * 0.16, 0.5, 0); bt.rotation.z = -sd * 0.22; const cp = A(new T.ConeGeometry(0.26, 0.55, 4), met, 0, PH + 0.27, 0); cp.rotation.y = Math.PI / 4; });
+    // coroa, asas e cristal do topo
+    const CY = B0 + PH; M(new T.BoxGeometry(2.1, 0.36, 0.68), obs, 0, CY + 0.18, 0); M(new T.BoxGeometry(2.25, 0.12, 0.74), met, 0, CY + 0.36, 0);
+    [-1, 1].forEach(sd => { const w = M(new T.BoxGeometry(0.75, 0.18, 0.14), met, sd * 1.15, CY + 0.48, 0); w.rotation.z = sd * 0.38; });
+    const cristal = M(new T.OctahedronGeometry(0.45, 0), brilhoM, 0, CY + 1.05, 0); cristal.scale.set(0.8, 1.65, 0.8);
+    const anel = M(new T.TorusGeometry(0.62, 0.025, 8, 36), met, 0, CY + 1.05, 0);
+    // tubo de vidro, energia, filamento e raios
+    const TH = 4.75, TB = B0 + 0.12;
+    M(new T.BoxGeometry(0.86, TH, 0.38), new T.MeshStandardMaterial({ color: '#bae6fd', transparent: true, opacity: 0.18, roughness: 0.08, metalness: 0.1, depthWrite: false }), 0, TB + TH / 2, 0);
+    const enM = new T.MeshStandardMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 2.6, roughness: 0.15 }); const enG = new T.BoxGeometry(0.68, TH, 0.24); enG.translate(0, TH / 2, 0); const energia = M(enG, enM, 0, TB, 0);
+    const fiG = new T.CylinderGeometry(0.05, 0.05, TH, 8); fiG.translate(0, TH / 2, 0); const fil = M(fiG, new T.MeshBasicMaterial({ color: '#ffffff' }), 0, TB, 0.04);
+    const raios = []; for (let b = 0; b < 3; b++) { const geo = new T.BufferGeometry().setFromPoints(Array.from({ length: 13 }, () => new T.Vector3())); const l = new T.Line(geo, new T.LineBasicMaterial({ color: '#e0f2fe' })); G3.add(l); raios.push(l); }
+    // marcador (guarda) que acompanha o topo da energia
+    const marc = new T.Group(); G3.add(marc); const mM = new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#facc15', emissiveIntensity: 2.6 }); marc.add(new T.Mesh(new T.BoxGeometry(1.65, 0.06, 0.56), mM));
+    [-1, 1].forEach(sd => { const t = new T.Mesh(new T.ConeGeometry(0.11, 0.24, 4), met); t.rotation.z = sd * Math.PI / 2; t.position.x = sd * 0.92; marc.add(t); });
+    // escala: classes à esquerda, poder à direita
+    const NIV = [0.11, 0.22, 0.33, 0.44, 0.55, 0.66, 0.78, 0.89, 1.0];
+    const spr = (txt, cor, fs) => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = `900 ${fs}px system-ui`; g.fillStyle = cor; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = cor; g.shadowBlur = 14; g.fillText(txt, 128, 32); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const sp = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true })); sp.scale.set(1.35, 0.34, 1); return sp; };
+    CLASSES.forEach((c, i) => { const y = TB + TH * NIV[i]; const a = spr(c[0], c[2], 48); a.position.set(-1.28, y, 0.16); G3.add(a); const b = spr(PODER[i], '#e2e8f0', 30); b.position.set(1.48, y, 0.16); G3.add(b);
+      M(new T.BoxGeometry(0.22, 0.035, 0.08), met, -0.92, y, 0.16); M(new T.BoxGeometry(0.22, 0.035, 0.08), met, 0.92, y, 0.16); });
+    // partículas de mana
+    const NP = 140, pp = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { pp[i * 3] = (Math.random() - 0.5) * 4.5; pp[i * 3 + 1] = Math.random() * 7.5; pp[i * 3 + 2] = (Math.random() - 0.5) * 4.5; }
+    const pGeo = new T.BufferGeometry(); pGeo.setAttribute('position', new T.BufferAttribute(pp, 3)); const pM = new T.PointsMaterial({ color: '#38bdf8', size: 0.075, transparent: true, opacity: 0.85 }); G3.add(new T.Points(pGeo, pM));
+    // luzes do totem
+    const luz = new T.PointLight('#38bdf8', 25, 12); luz.position.set(0, 3, 1.3); G3.add(luz); const topo = new T.SpotLight('#38bdf8', 45, 30, Math.PI / 5, 0.6, 1); topo.position.set(0, 7.8, 3); topo.target = energia; G3.add(topo);
+    let fill = 0.11, alvoFill = 0.11; const corAlvo = new T.Color('#38bdf8'), _c2 = new T.Color(); let ativo = false;
+    const nivelParaFill = nv => { if (nv < 0) return 0.06; const a = clamp(Math.floor(nv), 0, 8), b = Math.min(8, a + 1), f = nv - a; return lerp(NIV[a], NIV[b], f); };
+    return { anel, circulo, pos: G3.position,
+      setNivel(nv, final) { alvoFill = nivelParaFill(nv); const a = clamp(Math.floor(Math.max(0, nv)), 0, 8), b = Math.min(8, a + 1); corAlvo.set(CLASSES[a][2]).lerp(_c2.set(CLASSES[b][2]), Math.max(0, nv) - a); if (final) corAlvo.set(CLASSES[clamp(Math.round(nv), 0, 8)][2]); ativo = true; },
+      update(dt, t, medindo) { fill += (alvoFill - fill) * Math.min(1, dt * 9); const h = TH * Math.max(0.05, fill); energia.scale.y = fil.scale.y = Math.max(0.05, fill); marc.position.y = TB + h; luz.position.y = TB + h;
+        raios.forEach(r => { const ps = r.geometry.attributes.position; for (let i = 0; i <= 12; i++) { const j = i === 0 || i === 12 ? 0 : 0.26; ps.setXYZ(i, (Math.random() - 0.5) * j, TB + i / 12 * h, 0.16 + (Math.random() - 0.5) * 0.08); } ps.needsUpdate = true; });
+        const k = Math.min(1, dt * 6); [enM.color, enM.emissive, brilhoM.emissive, placaM.emissive, circulo.material.color, pM.color, luz.color].forEach(c => c.lerp(corAlvo, k));
+        circulo.rotation.z = t * 0.18; cristal.rotation.y = t * 1.6; cristal.position.y = CY + 1.05 + Math.sin(t * 2.4) * 0.08; anel.rotation.x = Math.sin(t * 1.2) * 0.4; anel.rotation.y = -t * 1.1;
+        cacos.forEach((o, i) => { const a = i * Math.PI / 2 + t * 0.9; o.position.set(Math.cos(a) * 1.95, 1.15 + Math.sin(t * 2.5 + i) * 0.15, Math.sin(a) * 1.95); o.rotation.y = -a * 2; });
+        const pa = pGeo.attributes.position; for (let i = 0; i < NP; i++) { let y = pa.getY(i) + (medindo ? 2.6 : 1) * dt; if (y > 7.5) y = 0.1; pa.setY(i, y); } pa.needsUpdate = true; } }; }
   // ================= ASSOCIAÇÃO DOS CAÇADORES =================
   const ASSOC = { i: -1 }; { let bd = 1e9; lotes.forEach((L, i) => { const d = Math.hypot(L.x - (p0.x + 25), L.z - (p0.z + 25)); if (d < bd) { bd = d; ASSOC.i = i; } }); COL[ASSOC.i].assoc = true; }
   function portaAssoc() { const b = COL[ASSOC.i], cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2; // porta no lado que dá pra rua mais perto do centro
@@ -521,15 +585,13 @@
     for (let i = -2; i <= 2; i++) { const l = new T.Mesh(new T.PlaneGeometry(1.2, 6), glowM('#cfe8ff')); l.rotation.x = Math.PI / 2; l.position.set(i * 5.5, 7.95, 0); g.add(l); }
     // balcão da recepção e o emblema
     P(g, 'caixa', '#3a4458', -9, 0.55, -6, 6, 1.1, 1.4); P(g, 'caixa', '#58c8ff', -9, 1.12, -6, 6.05, 0.04, 1.45, 0, 0, 0, true);
-    const em = new T.Mesh(new T.RingGeometry(1.6, 2, 6), glowM('#58c8ff')); em.position.set(0, 5, -D + 0.05); g.add(em); const em2 = new T.Mesh(new T.CircleGeometry(1.5, 6), new T.MeshBasicMaterial({ color: '#0c2a44' })); em2.position.set(0, 5, -D + 0.04); g.add(em2);
-    // roleta: pedestal + anel holográfico
-    P(g, 'cil', '#2a3446', 0, 0.5, -4, 1.6, 1, 1.6); const an = new T.Mesh(new T.TorusGeometry(1.7, 0.06, 6, 48), glowM('#ffd23c')); an.position.set(0, 2.6, -4); g.add(an);
-    const hol = new T.Mesh(new T.CircleGeometry(1.6, 9), new T.MeshBasicMaterial({ color: '#58c8ff', transparent: true, opacity: 0.35, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })); hol.position.set(0, 2.6, -4); g.add(hol); SALA.anel = an; SALA.hol = hol;
-    const b1 = brilho('#58c8ff', 6, 0.4); b1.position.set(0, 2.6, -4); g.add(b1);
+    const em = new T.Mesh(new T.RingGeometry(1.6, 2, 6), glowM('#58c8ff')); em.position.set(0, 7.2, -D + 0.05); em.scale.setScalar(0.4); g.add(em); const em2 = new T.Mesh(new T.CircleGeometry(1.5, 6), new T.MeshBasicMaterial({ color: '#0c2a44' })); em2.position.set(0, 7.2, -D + 0.04); em2.scale.setScalar(0.4); g.add(em2);
+    // TOTEM DE MEDIÇÃO DE PODER (3D)
+    SALA.totem = criaTotem(g, 0, -5); SALA.anel = SALA.totem.anel; SALA.hol = SALA.totem.circulo;
     // porta de saída
     const pt = new T.Mesh(new T.PlaneGeometry(2.4, 3.4), new T.MeshBasicMaterial({ color: '#58c8ff', transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false })); pt.position.set(0, 1.7, D - 0.05); pt.rotation.y = Math.PI; g.add(pt);
     const l2 = new T.PointLight('#cfe8ff', 60, 40, 1); l2.position.set(0, 6, 0); g.add(l2); }
-  function limitaSala(p, m) { const c = SALA.g.position, k = m || 0.6; p.x = clamp(p.x, c.x - SALA.W + k, c.x + SALA.W - k); p.z = clamp(p.z, c.z - SALA.D + k, c.z + SALA.D - k); }
+  function limitaSala(p, m) { const c = SALA.g.position, k = m || 0.6; if (!m) { const tz = c.z - 5, dx = p.x - c.x, dz = p.z - tz, d = Math.hypot(dx, dz); if (d < 2.6 && d > 0.001) { p.x = c.x + dx / d * 2.6; p.z = tz + dz / d * 2.6; } } p.x = clamp(p.x, c.x - SALA.W + k, c.x + SALA.W - k); p.z = clamp(p.z, c.z - SALA.D + k, c.z + SALA.D - k); }
   function perto(x, z, r) { const q = jog.g.position; return Math.hypot(q.x - x, q.z - z) < r; }
   function entraAssoc() { fade(() => { jog.emSala = true; jog.posCidade = jog.g.position.clone(); const c = SALA.g.position; jog.g.position.set(c.x, 0, c.z + 3); jog.ry = Math.PI; camYaw = 0; camDist = 7; camPitch = 0.3;
       scene.fog.color.set('#0a1220'); scene.fog.near = 30; scene.fog.far = 80; pintaCeu('#0a1220', '#0a1220'); hemi.intensity = 1.3; sol.intensity = 0.7; U_NOITE.value = 0; $('mm').style.display = $('btnPortais').style.display = 'none';
@@ -541,14 +603,13 @@
   let acaoA = null; tap(bA, () => acaoA && acaoA());
   function assocFrame(dt) { const [x, z, r] = portaAssoc(); assocG.position.set(x, 0, z); assocG.visible = !jog.emDG; assocG.userData.anel.rotation.z += dt;
     SALA.anel.rotation.z += dt * 0.8; SALA.hol.rotation.z -= dt * 0.5; let txt = null; acaoA = null;
-    if (jog.emSala) { const c = SALA.g.position; if (perto(c.x, c.z - 4, 3.2)) { txt = '🔮 Medição de poder (' + S.giros + ' tentativa' + (S.giros === 1 ? '' : 's') + ')'; acaoA = abreRoleta; } else if (perto(c.x, c.z + SALA.D - 1, 2.6)) { txt = '🚪 Sair da Associação'; acaoA = saiAssoc; } }
+    if (jog.emSala) { const c = SALA.g.position; if (perto(c.x, c.z - 2.2, 2.6)) { txt = '🔮 Medição de poder (' + S.giros + ' tentativa' + (S.giros === 1 ? '' : 's') + ')'; acaoA = abreRoleta; } else if (perto(c.x, c.z + SALA.D - 1, 2.6)) { txt = '🚪 Sair da Associação'; acaoA = saiAssoc; } }
     else if (!jog.emDG && perto(x, z, 2.6)) { txt = '🏛 Entrar na Associação'; acaoA = entraAssoc; }
     bA.style.display = txt ? 'block' : 'none'; if (txt && bA.textContent !== txt) bA.textContent = txt; }
   // metas de nível: +1 giro em 10, 30, 50 e 70; Despertar Duplo no 100
   function verificaMetas() { S.metas = S.metas || []; [10, 30, 50, 70].forEach(n => { if (S.nv >= n && !S.metas.includes(n)) { S.metas.push(n); S.giros = (S.giros || 0) + 1; sistema(`Meta do <b>nível ${n}</b> alcançada! Você ganhou <b>+1 tentativa</b> de medição de poder.`, false, '🔮 RECOMPENSA'); } });
     if (S.nv >= 100 && !S.despertar) { S.despertar = true; sistema('<b>DESPERTAR DUPLO</b> liberado! Seu perfil agora tem permissão de Despertar Duplo.', false, '⚡ DESPERTAR DUPLO'); } salva(); }
   // ---- MEDIÇÃO DE PODER (medidor que sobe até a classe) ----
-  const PODER = ['0', '100.000', '200.000', '300.000', '400.000', '600.000', '700.000', '800.990', '999.999+'];
   const RL = document.createElement('div'); RL.className = 'sis orn'; RL.id = 'medicao';
   RL.innerHTML = '<h3>MEDIÇÃO DE PODER</h3><div class="medCorpo"><div class="medEsq"><canvas id="rlC" width="640" height="660"></canvas></div><div class="medDir"><div id="rlInfo" class="sub"></div><div id="rlRes" class="res"></div><div class="bts"><button id="rlGira" class="btMedir">MEDIR PODER</button><button id="rlFecha" class="btAco">FECHAR</button></div><div class="chances">Chances: F 30% · E 25% · D 18% · C 12% · B 8% · A 4,5% · S 1,7% · SS 0,5% · SSS 0,3%</div></div></div>';
   document.body.appendChild(RL); const rlC = $('rlC').getContext('2d'); let rlGirando = false, medNivel = -1, raios = [];
@@ -571,13 +632,13 @@
       g.font = '900 ' + (atual ? 50 : 40) + 'px system-ui'; g.textAlign = 'right'; g.fillStyle = c[2]; g.globalAlpha = aceso ? 1 : 0.6; g.shadowColor = c[2]; g.shadowBlur = aceso ? 18 : 0; g.fillText(c[0], cx - tw / 2 - 18, y); g.shadowBlur = 0;
       g.font = (atual ? '800 22px' : '700 25px') + ' system-ui'; g.textAlign = 'left'; g.fillStyle = atual ? '#ffe9a8' : i >= 7 ? '#ffd23c' : i >= 5 ? '#c8a0ff' : '#9ad0ff'; g.fillText(atual ? 'NÍVEL DE PODER' : PODER[i], cx + tw / 2 + 16, y); g.globalAlpha = 1; }); }
   function infoRoleta() { $('rlInfo').innerHTML = `Tentativas: <b>${S.giros}</b> · Atual: <b style="color:${S.rank ? CL(S.rank)[2] : '#58c8ff'}">${S.rank || '—'}</b>` + (S.despertar ? ' · <b style="color:#ffd23c">⚡ Despertar Duplo</b>' : ''); $('rlGira').disabled = rlGirando || S.giros <= 0; }
-  function abreRoleta() { RL.style.display = 'block'; $('rlRes').innerHTML = S.giros > 0 ? 'Toque em <b>MEDIR PODER</b>' : 'Sem tentativas. Ganhe mais nos níveis <b>10, 30, 50 e 70</b>.'; medNivel = S.rank ? CLASSES.indexOf(CL(S.rank)) : -1; desenhaMedidor(medNivel, !!S.rank); infoRoleta(); }
+  function abreRoleta() { RL.style.display = 'block'; $('rlRes').innerHTML = S.giros > 0 ? 'Toque em <b>MEDIR PODER</b>' : 'Sem tentativas. Ganhe mais nos níveis <b>10, 30, 50 e 70</b>.'; medNivel = S.rank ? CLASSES.indexOf(CL(S.rank)) : -1; desenhaMedidor(medNivel, !!S.rank); SALA.totem.setNivel(medNivel, !!S.rank); RL.classList.add('modo3d'); infoRoleta(); }
   function sorteiaClasse() { let t = Math.random() * 100; for (const c of CLASSES) { t -= c[1]; if (t <= 0) return c; } return CLASSES[0]; }
   function gira() { if (rlGirando || S.giros <= 0) return; rlGirando = true; S.giros--; salva(); infoRoleta(); $('rlRes').innerHTML = '<span style="opacity:.8">Medindo...</span>'; const c = sorteiaClasse(), alvo = CLASSES.indexOf(c);
     // a energia sobe até a classe sorteada (passa um pouco e volta)
     const t0 = performance.now(), dur = 3800; let ult = -1;
     const passo = () => { const u = Math.min(1, (performance.now() - t0) / dur); const e = u < 0.82 ? 1 - Math.pow(1 - u / 0.82, 2.6) : 1; const extra = u < 0.82 ? 0 : Math.sin((u - 0.82) / 0.18 * Math.PI) * 0.35 * (1 - u);
-      const nv = (alvo + 0.0) * e + extra; desenhaMedidor(nv, u >= 1); const k = Math.floor(nv + 0.02); if (k !== ult) { ult = k; bip(420 + k * 70); } if (u < 1) requestAnimationFrame(passo); else fimGiro(c); }; passo(); }
+      const nv = (alvo + 0.0) * e + extra; desenhaMedidor(nv, u >= 1); SALA.totem.setNivel(nv, u >= 1); const k = Math.floor(nv + 0.02); if (k !== ult) { ult = k; bip(420 + k * 70); } if (u < 1) requestAnimationFrame(passo); else fimGiro(c); }; passo(); }
   function fimGiro(c) { rlGirando = false; const antes = S.rank, melhor = !antes || CLASSES.indexOf(c) > CLASSES.findIndex(x => x[0] === antes);
     if (melhor) { S.rank = c[0]; const st = status(); jog.hp = st.hp; jog.mp = st.mp; } salva();
     $('rlRes').innerHTML = `<span class="orn-l" style="color:${c[2]}">❮❮</span> Resultado: <b style="font-size:30px;color:${c[2]};text-shadow:0 0 14px ${c[2]}">${c[0]}</b> <span class="orn-l" style="color:${c[2]}">❯❯</span><br><small>${melhor ? 'Nova classificação de caçador!' : 'Você manteve a sua classificação ' + antes + ' (é melhor).'}</small>`;
@@ -596,7 +657,7 @@
     jog.g.rotation.y = jog.ry;
     if (ANI.mix) { if (!jog.morto && jog.atkT > 0.32) { if (jog.vel > 5) toca('Running_A'); else if (jog.vel > 0.3) toca('Walking_A'); else toca('Idle_A', 0.25); } ANI.mix.update(dt); }
     // mundo
-    transitoFrame(dt); pedsFrame(dt); assocFrame(dt); portaisFrame(dt); dgFrame(dt); MON.slice().forEach(m => monstroFrame(m, dt)); fxFrame(dt); numFrame(dt); ceuFrame(dt);
+    transitoFrame(dt); pedsFrame(dt); assocFrame(dt); if (jog.emSala) SALA.totem.update(dt, agora / 1000, rlGirando); portaisFrame(dt); dgFrame(dt); MON.slice().forEach(m => monstroFrame(m, dt)); fxFrame(dt); numFrame(dt); ceuFrame(dt);
     // câmera
     const alvoY = p.y + 1.4; _f.set(p.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist, alvoY + Math.sin(camPitch) * camDist, p.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist);
     if (jog.emSala) { const dx = _f.x - p.x, dz = _f.z - p.z; _f.x = p.x + dx * 0.6; _f.z = p.z + dz * 0.6; limitaSala(_f, 1); }
@@ -604,7 +665,8 @@
       const ox = p.x, oy = alvoY, oz = p.z; let k = 1; for (let i = 1; i <= 16; i++) { const u = i / 16, x = lerp(ox, _f.x, u), y = lerp(oy, _f.y, u), z = lerp(oz, _f.z, u);
         if (COL.some(b => !b.morto && x > b.x0 - 0.4 && x < b.x1 + 0.4 && z > b.z0 - 0.4 && z < b.z1 + 0.4 && y < b.h + 0.5)) { k = Math.max(0.15, (i - 1) / 16); break; } }
       _f.set(lerp(ox, _f.x, k), lerp(oy, _f.y, k), lerp(oz, _f.z, k)); }
-    cam.position.lerp(_f, Math.min(1, dt * 10)); if (tremor > 0) { cam.position.x += (Math.random() - 0.5) * tremor; cam.position.y += (Math.random() - 0.5) * tremor; tremor = Math.max(0, tremor - dt * 1.5); } cam.lookAt(p.x, alvoY, p.z);
+    const focoTotem = jog.emSala && RL.style.display === 'block'; if (focoTotem) { const tp = SALA.g.position; const deitado = innerWidth > innerHeight; _f.set(tp.x + (deitado ? 2.6 : 0), deitado ? 4.2 : 4.6, tp.z - 5 + (deitado ? 10.5 : 12.5)); }
+    cam.position.lerp(_f, Math.min(1, dt * (focoTotem ? 3 : 10))); if (tremor > 0) { cam.position.x += (Math.random() - 0.5) * tremor; cam.position.y += (Math.random() - 0.5) * tremor; tremor = Math.max(0, tremor - dt * 1.5); } if (focoTotem) { const deitado = innerWidth > innerHeight; cam.lookAt(SALA.g.position.x + (deitado ? 2.6 : 0), deitado ? 3.4 : 1.9, SALA.g.position.z - 5); } else cam.lookAt(p.x, alvoY, p.z);
     sol.position.set(p.x + 30, p.y + 60, p.z + 20); sol.target.position.set(p.x, p.y, p.z);
     hud(); salvaT -= dt; if (salvaT <= 0) { salvaT = 5; salva(); }
     renderer.render(scene, cam); }
