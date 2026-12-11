@@ -3,10 +3,15 @@
   const limpaIco = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/&lt;img class="ico" src="(icones\/[\w.]+)" alt="" draggable="false">/g, '<img class="ico" src="$1" alt="" draggable="false">');
   cam.near = 0.1; cam.far = 800; cam.updateProjectionMatrix();
   const ROOF = new T3.ConeGeometry(1, 1, 4);
-  const VISUAL_BLOCOS = (() => { try { const q = new URLSearchParams(location.search).get('blocos'); return q !== null ? q !== '0' : localStorage.getItem('aetherion-blocos') === '1'; } catch (e) { return false; } })();
+  const VISUAL_BLOCOS = (() => { try { const q = new URLSearchParams(location.search).get('blocos'); return q !== null ? q !== '0' : localStorage.getItem('aetherion-blocos') !== '0'; } catch (e) { return false; } })();
   // árvore de folhas redondinha (estilo dos vídeos)
   function arvoreFolhas(g, R) { part(g, CYL, '#7a5232', 0, 1.1, 0, 0.17, 2.2, 0.17); const ga = part(g, CYL, '#7a5232', 0.28, 2.0, 0, 0.07, 0.9, 0.07); ga.rotation.z = -0.7;
     const V = ['#5aa83a', '#6cbc44', '#4a9632', '#82d052']; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + R(); const r = k ? 0.8 + R() * 0.35 : 0; const sc = 0.85 + R() * 0.45; part(g, ICO, V[k % 4], Math.cos(a) * r, k ? 2.8 + (R() - 0.3) * 0.9 : 3.4, Math.sin(a) * r, sc, sc * 0.9, sc); } }
+  // árvore do Minecraft: carvalho (tronco de 1 bloco e copa em camadas) ou pinheiro em degraus
+  function arvoreBloco(g, R) { const L = (x, y, z, w, h, d, c, k) => { const m = tb(g, x, y, z, w, h, d, c); m.userData.mc = k; return m; };
+    if (R() < 0.7) { const h = 3 + Math.floor(R() * 2); L(0, h / 2, 0, 0.8, h, 0.8, '#6b4f33', 'tronco'); const f = ['#4f9a33', '#5aa83a', '#468e2e'][Math.floor(R() * 3)];
+      L(0, h - 0.5, 0, 4.2, 2, 4.2, f, 'folha'); L(0, h + 1, 0, 2.6, 1, 2.6, f, 'folha'); L(0, h + 1.9, 0, 1.4, 0.8, 1.4, f, 'folha'); }
+    else { L(0, 2.5, 0, 0.8, 5, 0.8, '#4a3624', 'tronco'); const f = '#2f6a3c'; [[3.6, 1.6], [2.8, 2.7], [2.0, 3.8], [1.2, 4.8], [0.6, 5.6]].forEach(([w, y]) => L(0, y, 0, w, 0.9, w, f, 'folha')); } }
   function vivo(hex) { const c = new T3.Color(hex); const h = {}; c.getHSL(h, T3.SRGBColorSpace); const l = h.l < 0.85 ? Math.min(0.85, h.l * 1.12 + 0.05) : h.l; c.setHSL(h.h, Math.min(1, h.s * 1.35 + 0.06), l, T3.SRGBColorSpace); return '#' + c.getHexString(); }
   const v3 = new T3.Vector3();
   function headOf(c) { c.updateMatrixWorld(true); c.userData.P.head.getWorldPosition(v3); return [v3.x, v3.y + 0.13 * c.scale.y, v3.z]; }
@@ -31,7 +36,7 @@
   // ---------- VILA DE BRUMAFRIA ----------
   const vil = grp(world, 0, 0, 0);
   const snowTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#5bbf5b'; x.fillRect(0, 0, w, h); const R = rng(3); for (let i = 0; i < 500; i++) { x.fillStyle = ['#4fae4f', '#6fd06a', '#52b452'][i % 3]; x.beginPath(); x.arc(R() * w, R() * h, 2 + R() * 6, 0, 7); x.fill(); } });
-  snowTex.wrapS = snowTex.wrapT = T3.RepeatWrapping; snowTex.repeat.set(180, 180);
+  snowTex.wrapS = snowTex.wrapT = T3.RepeatWrapping; snowTex.repeat.set(180, 180); snowTex.userData.mc = 'grama';
   const ground = new T3.Mesh(new T3.PlaneGeometry(1440, 1440), new T3.MeshToonMaterial({ color: '#ffffff', map: snowTex, gradientMap: GRAD })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; vil.add(ground);
   { const path = new T3.Mesh(new T3.RingGeometry(3.2, 5.2, 48), new T3.MeshToonMaterial({ color: '#f2d48a', gradientMap: GRAD })); path.rotation.x = -Math.PI / 2; path.position.y = 0.01; path.receiveShadow = true; vil.add(path); }
   const MW = { x: 0, z: -5, r: 64 }; // muralha da cidade (antes era 26)
@@ -48,7 +53,7 @@
   const casas = HOUSES.map(h => house(...h)); const casaFamilia = casas[0];
   // pinheiros nevados
   { const R = rng(801); for (let i = 0; i < 150; i++) { const a = R() * Math.PI * 2, r = MW.r + 6 + R() * 58; const x = Math.cos(a) * r, z = Math.sin(a) * r - 6; if (Math.hypot(x - FO(0, -62)[0], z - FO(0, -62)[1]) < 15 || Math.hypot(x - FO(48, -50)[0], z - FO(48, -50)[1]) < 24 || Math.hypot(x - FO(-60, -6)[0], z - FO(-60, -6)[1]) < 8 || Math.hypot(x - (MW.r + 22), z - (MW.z - 28)) < 26 || Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < 0.05) continue; const g = grp(vil, x, 0, z); const s = 0.8 + R() * 0.8; g.scale.setScalar(s);
-      if (!VISUAL_BLOCOS) arvoreFolhas(g, R); else { tb(g, 0, 0.5, 0, 0.35, 1, 0.35, '#5a3a24'); for (let j = 0; j < 3; j++) { part(g, CONE, '#2a5a3a', 0, 1.6 + j * 1.0, 0, 1.4 - j * 0.35, 1.6, 1.4 - j * 0.35); part(g, CONE, '#ffffff', 0, 2.1 + j * 1.0, 0, 0.6 - j * 0.15, 0.6, 0.6 - j * 0.15); } } COL.push({ t: 'c', x, z, r: 0.45 * s }); } }
+      if (!VISUAL_BLOCOS) arvoreFolhas(g, R); else arvoreBloco(g, R); COL.push({ t: 'c', x, z, r: 0.45 * s }); } }
   // poço no meio da vila
   { const w = grp(vil, 0, 0, 0); part(w, CYL, '#8a8a94', 0, 0.45, 0, 0.9, 0.9, 0.9); part(w, CYL, '#1a2a4a', 0, 0.91, 0, 0.7, 0.02, 0.7); [-1, 1].forEach(s => tb(w, s * 0.8, 1.6, 0, 0.12, 1.6, 0.12, '#5a3a24')); part(w, ROOF, '#4a3a4a', 0, 2.7, 0, 1.2, 0.8, 1.2).rotation.y = Math.PI / 4; tb(w, 0, 2.2, 0, 1.7, 0.08, 0.08, '#5a3a24'); part(w, CYL, '#7a5a3a', 0.2, 1.7, 0, 0.12, 0.25, 0.12); COL.push({ t: 'c', x: 0, z: 0, r: 1.0 }); }
   // cerca, lenha e barris pra dar vida
@@ -68,7 +73,19 @@
     gates.forEach(g0 => { [-1, 1].forEach(s => { const a = g0 + s * 0.072; const x = MW.x + Math.sin(a) * MW.r, z = MW.z + Math.cos(a) * MW.r; const g = grp(vil, x, 0, z); part(g, CYL, '#7a7a88', 0, 2.2, 0, 1.1, 4.4, 1.1); part(g, CYL, '#ffffff', 0, 4.5, 0, 1.25, 0.3, 1.25); part(g, CONE, '#4a3a4a', 0, 5.3, 0, 1.3, 1.4, 1.3); part(g, CYL, '#3a2a1a', 0, 3.2, 0, 0.12, 0.5, 0.12); glowSpr(g, 0, 3.6, 0, 2.6, '#ffa040', 0.8); tb(g, 0, 6.3, 0, 0.08, 1.2, 0.08, '#5a3a24'); tb(g, 0.45, 6.6, 0, 0.9, 0.5, 0.04, '#c84a4a'); COL.push({ t: 'c', x, z, r: 1.2 }); }); }); }
   // ---------- CIDADE GRANDE: bairros, praças, feira e avenidas (cabe 150+ jogadores) ----------
   // junta várias peças com o mesmo material numa malha só (o celular desenha muito mais rápido)
-  function funde(raiz) { raiz.updateMatrixWorld(true); const inv = new T3.Matrix4().copy(raiz.matrixWorld).invert(); const por = new Map(), velhos = [];
+  // ---------- MODO MINECRAFT: o que é redondo vira bloco e o telhado vira escada (antes de juntar as peças) ----------
+  const MC_REDONDO = /^(Sphere|Capsule|Cylinder|Cone|Icosahedron|Dodecahedron|Octahedron)Geometry$/; let MC_TELHADO = null;
+  function mcJunta(geos) { const pos = [], nor = [], uv = [], idx = []; let off = 0;
+    geos.forEach(g => { const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)); pos.push(x, y, z); nor.push(n.getX(i), n.getY(i), n.getZ(i)); if (ny > 0.5) uv.push(x, z); else if (nx > 0.5) uv.push(z, y); else uv.push(x, y); }
+      g.index.array.forEach(j => idx.push(j + off)); off += p.count; g.dispose(); });
+    const r = new T3.BufferGeometry(); r.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); r.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3)); r.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); r.setIndex(idx); r.computeBoundingBox(); r.computeBoundingSphere(); return r; }
+  function mcDegraus(n, base) { const L = []; for (let i = 0; i < n; i++) { const k = 1 - i / n; const b = new T3.BoxGeometry(base * k, 1 / n, base * k); b.translate(0, -0.5 + (i + 0.5) / n, 0); L.push(b); } return mcJunta(L); }
+  function mcCubifica(m) { if (!m.isMesh || m.isInstancedMesh || !m.geometry || m.userData.naoBloco || m.userData.mcCubo) return; if (!MC_REDONDO.test(m.geometry.type)) return;
+    const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (!mt || mt.isMeshBasicMaterial || mt.isSpriteMaterial || mt === OUTM) return;
+    if (m.geometry === ROOF) { m.geometry = MC_TELHADO || (MC_TELHADO = mcDegraus(5, Math.SQRT2)); m.rotation.y -= Math.PI / 4; m.userData.telhado = true; m.userData.mcCubo = true; return; }
+    const g = m.geometry; g.computeBoundingBox(); const sz = new T3.Vector3(), c = new T3.Vector3(); g.boundingBox.getSize(sz); g.boundingBox.getCenter(c); m.geometry = BOX; m.position.add(c.multiply(m.scale).applyQuaternion(m.quaternion)); m.scale.multiply(sz); m.userData.mcCubo = true;
+    m.children.forEach(o => { if (o.isMesh && o.material === OUTM) o.visible = false; }); }
+  function funde(raiz) { if (VISUAL_BLOCOS) raiz.traverse(mcCubifica); raiz.updateMatrixWorld(true); const inv = new T3.Matrix4().copy(raiz.matrixWorld).invert(); const por = new Map(), velhos = [];
     raiz.traverse(o => { if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return; const g0 = o.geometry; if (!g0.attributes.position || !g0.attributes.normal) return;
       const g = g0.index ? g0.toNonIndexed() : g0.clone(); const m = new T3.Matrix4().multiplyMatrices(inv, o.matrixWorld); g.applyMatrix4(m);
       if (m.determinant() < 0) { const P = g.attributes.position.array, N = g.attributes.normal.array; for (let i = 0; i < P.length; i += 9) for (let k = 0; k < 3; k++) { let t = P[i + 3 + k]; P[i + 3 + k] = P[i + 6 + k]; P[i + 6 + k] = t; t = N[i + 3 + k]; N[i + 3 + k] = N[i + 6 + k]; N[i + 6 + k] = t; } }
@@ -267,10 +284,10 @@
   let voz = null; function calaVoz() { if (voz) { voz.pause(); voz = null; } }
   function configDesenha() { const L = [['geral', '🔊', 'Volume geral'], ['efeitos', '⚔️', 'Efeitos (golpes, magias, botões)'], ['amb', '🌳', 'Som ambiente (passarinhos, vento)'], ['voz', '🗣️', 'Vozes dos personagens']];
     $('cfg-lista').innerHTML = L.map(([k, ic, t]) => `<div class="cfg-l"><span class="ic">${ic}</span><div class="tx"><b>${t}</b><input type="range" min="0" max="100" step="5" value="${Math.round(VOL[k] * 100)}" data-k="${k}"></div><em>${Math.round(VOL[k] * 100)}%</em></div>`).join('')
-      + `<button id="cfg-mudo" class="${VOL.mudo ? 'on' : ''}">${VOL.mudo ? '🔇 Som desligado (toque pra ligar)' : '🔈 Desligar todo o som'}</button>` + `<button id="cfg-apar">🧍 Mudar aparência do personagem</button>`;
+      + `<button id="cfg-mudo" class="${VOL.mudo ? 'on' : ''}">${VOL.mudo ? '🔇 Som desligado (toque pra ligar)' : '🔈 Desligar todo o som'}</button>` + `<button id="cfg-apar">🧍 Mudar aparência do personagem</button>` + `<button id="cfg-visual">${BLOCOS ? '🧱 Visual: Minecraft (toque pra trocar pelo liso)' : '🎨 Visual: liso dos vídeos (toque pra trocar pelo Minecraft)'}</button>`;
     $('cfg-lista').querySelectorAll('input[type=range]').forEach(r => { ['touchstart', 'touchmove', 'mousedown'].forEach(ev => r.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
       r.oninput = () => { VOL[r.dataset.k] = +r.value / 100; r.parentNode.parentNode.querySelector('em').textContent = r.value + '%'; volSalva(); }; r.onchange = () => som('clique', 1, 1); });
-    tapBtn($('cfg-mudo'), () => { VOL.mudo = !VOL.mudo; volSalva(); configDesenha(); }); tapBtn($('cfg-apar'), () => { $('cfg').hidden = true; abrirAparencia(); }); }
+    tapBtn($('cfg-mudo'), () => { VOL.mudo = !VOL.mudo; volSalva(); configDesenha(); }); tapBtn($('cfg-apar'), () => { $('cfg').hidden = true; abrirAparencia(); }); tapBtn($('cfg-visual'), () => { try { localStorage.setItem('aetherion-blocos', BLOCOS ? '0' : '1'); } catch (e) {} if (window.CONTA && CONTA.salvar) try { CONTA.salvar(); } catch (e) {} aviso('🧱 Trocando o visual...', '#ffd23c'); setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('blocos'); location.replace(u.toString()); }, 400); }); }
   tapBtn($('cfg-btn'), () => { if (conversa || cenaQ) return; $('cfg').hidden = false; configDesenha(); }); tapBtn($('cfg-fecha'), () => { $('cfg').hidden = true; });
   function tocaVoz(id) { calaVoz(); if (!id || window.__entrou === false) return; voz = new Audio('vozes/' + id + '.mp3'); voz.volume = Math.min(1, volVoz()); if (volVoz() > 0) voz.play().catch(() => {}); }
   function falaAtual() { const q = conversa.quem, f = q.falas[conversa.i]; return typeof f === 'string' ? { t: f, n: q.nome, v: q.vozes && q.vozes[conversa.i] } : { t: f.t, n: f.n || q.nome, v: f.v }; }
@@ -506,7 +523,7 @@
   { const cobTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#5a5248'; x.fillRect(0, 0, w, h); const Rr = rng(909); const L = 8;
       for (let r = 0; r < L; r++) for (let c = -1; c < L; c++) { const ox = (r % 2) * (w / L / 2), cx = c * w / L + ox, cy = r * h / L; x.fillStyle = ['#a29a8c', '#968e80', '#b0a898', '#8c8476', '#a8a090'][Math.floor(Rr() * 5)];
         x.beginPath(); x.roundRect ? x.roundRect(cx + 2, cy + 2, w / L - 4, h / L - 4, 6) : x.rect(cx + 2, cy + 2, w / L - 4, h / L - 4); x.fill(); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(cx + 5, cy + 4, w / L - 12, 3); } });
-    cobTex.wrapS = cobTex.wrapT = T3.RepeatWrapping;
+    cobTex.wrapS = cobTex.wrapT = T3.RepeatWrapping; cobTex.userData = { mc: 'pedregulho', rep: [3.2, 6.4] };
     // grama entre as duas cidades
     const gt = snowTex.clone(); gt.needsUpdate = true; gt.wrapS = gt.wrapT = T3.RepeatWrapping; gt.repeat.set(45, 42);
     const campo = new T3.Mesh(new T3.PlaneGeometry(VX + 110 - 150, 330), new T3.MeshToonMaterial({ color: '#ffffff', map: gt, gradientMap: GRAD })); campo.rotation.x = -Math.PI / 2; campo.position.set((150 + VX + 110) / 2, -0.02, 25); campo.receiveShadow = true; world.add(campo);
@@ -2259,7 +2276,7 @@
     // 5) cores mais vivas em tudo (cenário, bichos e pessoas)
     { const feito = new Set(Object.values(MH)); world.traverse(m => { if (!m.isMesh || !m.material) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => { if (!mt.isMeshToonMaterial || mt.map || feito.has(mt)) return; feito.add(mt); mt.color.set(vivo('#' + mt.color.getHexString())); }); }); }
     hemi.intensity *= 1.15; }
-  modoBlocos();
+  // (o modo blocos agora é o MODO MINECRAFT: src/minecraft.js, aplicado no fim, depois de tudo montado)
   // ===================== MODO VÍDEO (padrão: visual liso dos vídeos — tijolo, telha de barro, ladrilho, sol quente) =====================
   function modoVideo() { if (BLOCOS) return;
     { const NV = TM['#ffffff']; if (NV) vil.traverse(m => { if (m.isMesh && m.material === NV) m.visible = false; }); }
@@ -2587,6 +2604,7 @@
     sun.position.set(p.x + 12, 30, p.z + 10); sun.target.position.set(p.x, 0, p.z); sun.target.updateMatrixWorld();
     guildFrame(); guardaFrame(); coordFrame(dt, p); try { rankFrame(dt); } catch (e) {} arenaLoop(dt); mpFrame(dt, p); tituloFrame(dt); ambienteFrame(dt, p); renderer.render(scene, cam); try { arenaTelaCaptura(); } catch (e) {} requestAnimationFrame(loop);
   }
+  //@@MINECRAFT@@
   cam.position.set(0, 2.6, 9.6); requestAnimationFrame(loop);
   mostrarLugar('Vila de Brumafria');
   setTimeout(() => $('dica').classList.add('some'), 7000);
