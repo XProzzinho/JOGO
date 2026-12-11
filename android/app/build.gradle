@@ -14,8 +14,10 @@ android {
     // duas versões: celular e TV (Fire Stick / Android TV)
     flavorDimensions 'alvo'
     productFlavors {
-        celular { dimension 'alvo' }
-        firetv { dimension 'alvo'; applicationId 'com.brumafria.tv' }
+        celular { dimension 'alvo'; resValue 'string', 'app_name', 'Aetherion'; buildConfigField 'String', 'INICIO', '"index.html"' }
+        firetv { dimension 'alvo'; applicationId 'com.brumafria.tv'; resValue 'string', 'app_name', 'Aetherion'; buildConfigField 'String', 'INICIO', '"index.html"' }
+        // jogo novo (cidade dos caçadores) — instala separado, não apaga o jogo antigo
+        portais { dimension 'alvo'; applicationId 'com.xprozzinho.portais'; resValue 'string', 'app_name', 'Portais'; buildConfigField 'String', 'INICIO', '"cidade/index.html"' }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

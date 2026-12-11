@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'jogo-unico.html', 'src/**', 'android/**', 'three.min.js', 'vozes/**', 'sons/**', 'icones/**', 'modelos/**']
+    paths: ['index.html', 'jogo-unico.html', 'src/**', 'android/**', 'three.min.js', 'vozes/**', 'sons/**', 'icones/**', 'modelos/**', 'cidade/**']
 permissions:
   contents: write
 jobs:
@@ -28,8 +28,8 @@ jobs:
       - name: Copiar o jogo pro APK
         run: |
           mkdir -p android/app/src/main/assets
-          cp -r index.html jogo-unico.html three.min.js vozes sons icones firebase android/app/src/main/assets/
-          mkdir -p android/app/src/main/assets/modelos && cp -r modelos/kaykit modelos/monstros android/app/src/main/assets/modelos/
+          cp -r index.html jogo-unico.html three.min.js vozes sons icones firebase cidade android/app/src/main/assets/
+          mkdir -p android/app/src/main/assets/modelos && cp -r modelos/kaykit modelos/monstros modelos/quaternius modelos/cidade android/app/src/main/assets/modelos/
       - name: Compilar o APK
         working-directory: android
         run: gradle assembleDebug --no-daemon
@@ -40,4 +40,5 @@ jobs:
           TAG="apk-$(date -u +%Y%m%d-%H%M)"
           cp android/app/build/outputs/apk/celular/debug/app-celular-debug.apk "/tmp/Jogo-do-Rafael.apk"
           cp android/app/build/outputs/apk/firetv/debug/app-firetv-debug.apk "/tmp/Jogo-do-Rafael-FireTV.apk"
-          gh release create "$TAG" "/tmp/Jogo-do-Rafael.apk" "/tmp/Jogo-do-Rafael-FireTV.apk" --repo "${{ github.repository }}" --title "Jogo do Rafael — APK ($(date -u +%d/%m/%Y))" --notes "Celular: Jogo-do-Rafael.apk · TV (Fire Stick / Android TV): Jogo-do-Rafael-FireTV.apk"
+          cp android/app/build/outputs/apk/portais/debug/app-portais-debug.apk "/tmp/Portais.apk"
+          gh release create "$TAG" "/tmp/Portais.apk" "/tmp/Jogo-do-Rafael.apk" "/tmp/Jogo-do-Rafael-FireTV.apk" --repo "${{ github.repository }}" --title "Jogo do Rafael — APK ($(date -u +%d/%m/%Y))" --notes "Jogo novo (cidade dos portais): Portais.apk · Celular: Jogo-do-Rafael.apk · TV (Fire Stick / Android TV): Jogo-do-Rafael-FireTV.apk"

@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
         }, "AndroidTela");
         setContentView(web);
         telaCheia();
-        web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+        web.loadUrl("https://appassets.androidplatform.net/assets/" + BuildConfig.INICIO);
     }
 
     private boolean ehTelevisao() {
