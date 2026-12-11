@@ -1,20 +1,28 @@
-name: Interface com IA
+name: Interface com IA (Kaggle)
 on:
   workflow_dispatch:
     inputs:
-      pecas: { description: 'peças (vazio = todas)', required: false, default: '' }
+      pecas: { description: 'peças separadas por espaço (vazio = todas)', required: false, default: '' }
 permissions:
   contents: write
 jobs:
   gerar:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q huggingface_hub pillow
-      - name: Gerar peças
-        env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}' }
-        run: python3 tools/ui_ia.py ${{ github.event.inputs.pecas }}
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q kaggle six
+      - name: Gerar no Kaggle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+          PECAS: ${{ github.event.inputs.pecas }}
+        run: python tools/kaggle_ui.py
       - name: Salvar
+        if: always()
         run: |
           git config user.name "XProzzinho"; git config user.email "geansdp2@gmail.com"
-          git add cidade/ui_ia && git commit -m "Interface: peças geradas com IA" && git pull --rebase && git push || echo "nada novo"
+          git add cidade/ui_ia 2>/dev/null; git commit -m "Interface: peças geradas com IA (Kaggle)" && git pull --rebase && git push || echo "nada novo"
