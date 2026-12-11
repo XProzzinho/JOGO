@@ -273,7 +273,7 @@
 
   // ---------------- MONSTROS ----------------
   const RANKS = {
-    S: { nome: 'S', cor: '#ff2a4a', cor2: '#ffd23c', mult: 18, n: 14, peso: 4, tam: 1.7, tipos: ['demonio', 'cavaleiro'], chefe: 'Rei Demônio Baran' },
+    S: { nome: 'S', cor: '#ff2a4a', cor2: '#ffd23c', mult: 18, n: 14, peso: 4, tam: 1.7, tipos: ['mutante', 'mutante', 'demonio'], chefe: 'Mutante Supremo' },
     A: { nome: 'A', cor: '#b04aff', cor2: '#e8b0ff', mult: 9, n: 12, peso: 9, tam: 1.45, tipos: ['cavaleiro', 'orc'], chefe: 'Cavaleiro Sangrento' },
     B: { nome: 'B', cor: '#3a8aff', cor2: '#a8d8ff', mult: 4.5, n: 10, peso: 20, tam: 1.25, tipos: ['orc', 'predador'], chefe: 'Chefe Orc Kargalgan' },
     C: { nome: 'C', cor: '#2ad8c8', cor2: '#b0fff4', mult: 2.2, n: 8, peso: 30, tam: 1.1, tipos: ['lobo', 'goblin'], chefe: 'Lobo de Aço Alfa' },
@@ -281,7 +281,8 @@
   const ORDEM = ['S', 'A', 'B', 'C', 'D'];
   const TIPO = { goblin: { nome: 'Goblin', hp: 40, dano: 6, vel: 3.6, alc: 1.4, raio: 0.45, xp: 14 }, lobo: { nome: 'Lobo de Aço', hp: 55, dano: 8, vel: 5.2, alc: 1.6, raio: 0.6, xp: 20 },
     orc: { nome: 'Orc Guerreiro', hp: 120, dano: 14, vel: 3.2, alc: 1.9, raio: 0.7, xp: 40 }, predador: { nome: 'Predador Rubro', hp: 90, dano: 13, vel: 5.4, alc: 1.8, raio: 0.7, xp: 36 },
-    cavaleiro: { nome: 'Cavaleiro Maldito', hp: 200, dano: 20, vel: 3.6, alc: 2.0, raio: 0.6, xp: 70 }, demonio: { nome: 'Demônio', hp: 300, dano: 28, vel: 3.8, alc: 2.4, raio: 0.9, xp: 120 } };
+    cavaleiro: { nome: 'Cavaleiro Maldito', hp: 200, dano: 20, vel: 3.6, alc: 2.0, raio: 0.6, xp: 70 }, demonio: { nome: 'Demônio', hp: 300, dano: 28, vel: 3.8, alc: 2.4, raio: 0.9, xp: 120 }, mutante: { nome: 'Mutante', hp: 380, dano: 32, vel: 3.6, alc: 2.3, raio: 0.8, xp: 150 } };
+  let MUT_GLB = null; setTimeout(() => carrega('../modelos/monstros/mutante.glb').then(g => { MUT_GLB = g.scene; }).catch(e => console.warn('mutante', e)), 0);
   let PRED_GLB = null; carrega('../modelos/monstros/predador.glb').then(g => { PRED_GLB = g.scene; }).catch(() => {});
   function corpo(tipo, sombra) { const g = new T.Group(), b = grp(g), L = [], A = []; let cab = null; const k = (c) => sombra ? '#141020' : c; const olho = sombra ? '#b46aff' : null;
     const perna = (x, y, z, fn) => { const l = grp(b, x, y, z); fn(l); L.push(l); };
@@ -302,6 +303,10 @@
       P(b, 'ico', c, 0, 2.0, 0, 0.62, 0.7, 0.45); P(b, 'ico', c2, 0, 1.35, 0, 0.42, 0.3, 0.34); cab = grp(b, 0, 2.85, 0.15); P(cab, 'ico', c, 0, 0, 0, 0.32, 0.3, 0.32); [-1, 1].forEach(s => { P(cab, 'cone', '#2a2020', s * 0.22, 0.32, -0.05, 0.07, 0.5, 0.07, -0.4, 0, -s * 0.5); P(cab, 'ico', olho || '#ffd23c', s * 0.12, 0.05, 0.28, 0.05, 0.035, 0.02, 0, 0, 0, true); });
       [-1, 1].forEach(s => { const a = grp(b, s * 0.85, 2.45, 0); P(a, 'ico', c, 0, -0.5, 0, 0.2, 0.55, 0.2); P(a, 'cone', '#f0e0d0', 0, -1.15, 0.1, 0.05, 0.3, 0.05, Math.PI, 0, 0); A.push(a); });
       if (!sombra) { const asa = new T.MeshLambertMaterial({ color: '#3a0808', side: T.DoubleSide, flatShading: true }); [-1, 1].forEach(s => { const w = new T.Mesh(new T.ConeGeometry(1.2, 2.2, 3), asa); w.scale.set(1, 1, 0.06); w.position.set(s * 1.0, 2.6, -0.4); w.rotation.set(0.3, 0, -s * 1.1); b.add(w); }); } }
+    else if (tipo === 'mutante') { if (!MUT_GLB || !window.SkeletonUtils) return corpo('demonio', sombra); const o = SkeletonUtils.clone(MUT_GLB); o.updateMatrixWorld(true); const hd = o.getObjectByName('mixamorigHead'); const v = new T.Vector3(); hd.getWorldPosition(v); o.scale.setScalar(1.85 / (v.y * 1.08));
+      o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; if (sombra) { m.material = m.material.clone(); m.material.color.set('#2a1048'); m.material.emissive = new T.Color('#3a1468'); } } }); b.add(o);
+      const os = {}; ['Hips', 'Spine', 'Spine1', 'Spine2', 'Head', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg'].forEach(n => { const k = o.getObjectByName('mixamorig' + n); if (k) { k.userData.rest = k.quaternion.clone(); os[n] = k; } });
+      if (sombra) return { g, b, L, A, cab: null, ossos: os }; return { g, b, L, A, cab: null, ossos: os }; }
     else if (tipo === 'predador') { if (PRED_GLB && !sombra) { const o = PRED_GLB.clone(true); const bb = new T.Box3().setFromObject(PRED_GLB); const s = 1.3 / (bb.max.y - bb.min.y); o.scale.setScalar(s); o.position.y = -bb.min.y * s; o.traverse(m => { if (m.isMesh) m.castShadow = true; }); b.add(o); cab = grp(b, 0, 1, 0.8); }
       else return corpo('lobo', sombra); }
     if (sombra) b.traverse(m => { if (m.isMesh && !m.material.isMeshBasicMaterial) m.material = mat('#120e1c', { emissive: '#2a1048' }); });
@@ -333,7 +338,21 @@
     if (d > m.alc + ar) { anda(m, ang, m.vel, dt); } else { m.g.rotation.y = ang; m.estado = 'para'; if (m.cd <= 0) { m.cd = m.chefe ? 1.6 : 1.3; ataqueVisual(m); setTimeout(() => { if (m.morto) return; const d2 = Math.hypot(ap.x - m.g.position.x, ap.z - m.g.position.z); if (d2 > m.alc + ar + 0.6) return; if (alvo === 'jog') danoJogador(m.dano * (m.chefe ? 1.6 : 1)); else if (m.sombra) danoMonstro(alvo, status().atk * 0.6, false); else { alvo.hp = (alvo.hp || 60) - m.dano; if (alvo.hp <= 0) { alvo.morto = true; alvo.mortoT = 0; } } }, 280); } }
     animaPernas(m, dt); }
   function anda(m, ang, v, dt) { const g = m.g.position; m.g.rotation.y += Math.atan2(Math.sin(ang - m.g.rotation.y), Math.cos(ang - m.g.rotation.y)) * Math.min(1, dt * 8); g.x += Math.sin(ang) * v * dt; g.z += Math.cos(ang) * v * dt; if (!m.dg) colide(g, m.raio); else limitaDG(g); m.estado = 'anda'; }
-  function animaPernas(m, dt) { const anda = m.estado === 'anda' || m.estado === 'vaga'; m.fase = (m.fase || 0) + dt * (anda ? m.vel * 2.2 : 0); m.L.forEach((l, i) => { l.rotation.x = anda ? Math.sin(m.fase + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.6 : l.rotation.x * 0.8; });
+  const _qq = new T.Quaternion(), _ee = new T.Euler();
+  const pose = (b, x, y, z) => { if (b) b.quaternion.copy(b.userData.rest).multiply(_qq.setFromEuler(_ee.set(x, y, z))); };
+  function animaOssos(m, dt) { const o = m.ossos, anda = m.estado === 'anda' || m.estado === 'vaga'; m.fase = (m.fase || 0) + dt * (anda ? m.vel * 1.9 : 1.2); const f = m.fase, w = anda ? 1 : 0;
+    let atk = 0; if (m.atkT != null) { m.atkT += dt; const u = m.atkT / 0.6; atk = u < 1 ? Math.sin(u * Math.PI) : 0; if (u >= 1) m.atkT = null; }
+    const resp = Math.sin(f * 0.8) * 0.04 * (1 - w);
+    pose(o.LeftUpLeg, -Math.sin(f) * 0.55 * w, 0, 0); pose(o.RightUpLeg, Math.sin(f) * 0.55 * w, 0, 0);
+    pose(o.LeftLeg, Math.max(0, Math.sin(f + 1.4)) * 0.9 * w, 0, 0); pose(o.RightLeg, Math.max(0, -Math.sin(f + 1.4)) * 0.9 * w, 0, 0);
+    pose(o.Spine, 0.18 + resp + atk * 0.35 + (m.hitT < 0.2 ? -0.3 : 0), Math.sin(f) * 0.08 * w, 0); pose(o.Spine1, 0.08, 0, 0);
+    // braços: abaixados (sai da pose em T), balançam andando e sobem pro golpe
+    const bL = Math.sin(f) * 0.45 * w, bR = -Math.sin(f) * 0.45 * w;
+    pose(o.LeftArm, ARM_X * (1 - atk * 0.9), 0, LZ * (bL + atk * 1.5)); pose(o.RightArm, ARM_X * (1 - atk * 0.9), 0, -LZ * (bR + atk * 1.5));
+    pose(o.LeftForeArm, 0, 0, ANTE_Z * (0.3 + atk * 0.7)); pose(o.RightForeArm, 0, 0, -ANTE_Z * (0.3 + atk * 0.7));
+    if (m.hitT < 0.15) m.b.position.z = -0.12; else m.b.position.z *= 0.8; }
+  let ARM_X = 1.1, LZ = 1, ANTE_Z = 0.6;
+  function animaPernas(m, dt) { if (m.ossos) return animaOssos(m, dt); const anda = m.estado === 'anda' || m.estado === 'vaga'; m.fase = (m.fase || 0) + dt * (anda ? m.vel * 2.2 : 0); m.L.forEach((l, i) => { l.rotation.x = anda ? Math.sin(m.fase + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.6 : l.rotation.x * 0.8; });
     if (m.hitT < 0.15) m.b.position.z = -0.12; else m.b.position.z *= 0.8; if (m.atkT != null) { m.atkT += dt; const u = m.atkT / 0.35; m.A.forEach((a, i) => { a.rotation.x = u < 1 ? -Math.sin(u * Math.PI) * 2.2 : 0; }); if (m.cab) m.cab.rotation.x = u < 1 ? Math.sin(u * Math.PI) * 0.3 : 0; if (u >= 1) m.atkT = null; } }
   function ataqueVisual(m) { m.atkT = 0; }
   function danoPredio(b, d, x, z) { b.hp -= d; if (Math.random() < 0.5) particulas(x, 1 + Math.random() * 4, z, '#8a8a8a', 3, 2, 1.2, 1.4);
@@ -352,8 +371,8 @@
   function labelCanvas() { const c = document.createElement('canvas'); c.width = 512; c.height = 160; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false })); s.scale.set(7, 2.2, 1); s.renderOrder = 10; return { c, t, s }; }
   function fmt(ms) { if (ms <= 0) return '00:00:00'; const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return [h, m, ss].map(v => String(v).padStart(2, '0')).join(':'); }
   function desenhaLabel(p) { const { c, t } = p.lab, g = c.getContext('2d'), R = RANKS[p.d.rank]; g.clearRect(0, 0, 512, 160); g.fillStyle = 'rgba(6,14,30,.78)'; g.strokeStyle = R.cor; g.lineWidth = 5; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 496, 144, 14) : g.rect(8, 8, 496, 144); g.fill(); g.stroke();
-    g.textAlign = 'center'; g.fillStyle = R.cor; g.font = '900 54px system-ui'; g.fillText(p.d.estado === 'quebrado' ? 'QUEBRA DE DUNGEON' : 'PORTAL CLASSE ' + p.d.rank, 256, 70); g.fillStyle = '#e8f4ff'; g.font = '700 42px system-ui';
-    g.fillText(p.d.estado === 'quebrado' ? 'Monstros soltos: ' + MON.filter(m => m.quebra && m.portal === p.d.id && !m.morto).length : '⏳ ' + fmt(p.d.quebra - Date.now()), 256, 128); t.needsUpdate = true; }
+    g.textAlign = 'center'; g.fillStyle = R.cor; g.font = '900 54px system-ui'; g.fillText(p.d.teste ? 'PORTAL S — TESTE' : p.d.estado === 'quebrado' ? 'QUEBRA DE DUNGEON' : 'PORTAL CLASSE ' + p.d.rank, 256, 70); g.fillStyle = '#e8f4ff'; g.font = '700 42px system-ui';
+    g.fillText(p.d.estado === 'quebrado' ? 'Monstros soltos: ' + MON.filter(m => m.quebra && m.portal === p.d.id && !m.morto).length : (p.d.teste ? 'Não quebra · entre pra testar' : '⏳ ' + fmt(p.d.quebra - Date.now())), 256, 128); t.needsUpdate = true; }
   function criaPortalVisual(d) { const R = RANKS[d.rank], s = R.tam, g = grp(scene, d.x, 0, d.z); g.rotation.y = d.ry || 0;
     const anel = new T.Mesh(new T.TorusGeometry(2.3, 0.2, 8, 48), new T.MeshBasicMaterial({ color: R.cor })); anel.position.y = 2.6; g.add(anel);
     const anel2 = new T.Mesh(new T.TorusGeometry(2.55, 0.06, 6, 48), new T.MeshBasicMaterial({ color: R.cor2, transparent: true, opacity: 0.8, blending: T.AdditiveBlending })); anel2.position.y = 2.6; g.add(anel2);
@@ -369,7 +388,7 @@
   function sorteiaRank() { let t = ORDEM.reduce((a, k) => a + RANKS[k].peso, 0) * Math.random(); for (const k of ORDEM) { t -= RANKS[k].peso; if (t <= 0) return k; } return 'D'; }
   function novoPortal(rank, idade, aviso) { const [x, z, ry] = lugarLivre(); const agora = Date.now(); const d = { id: ++S.seq, rank: rank || sorteiaRank(), x, z, ry, nasce: agora - (idade || 0), quebra: agora - (idade || 0) + DIA, estado: 'aberto' };
     S.portais.push(d); salva(); const p = criaPortalVisual(d); if (aviso !== false) { sistema(`Um <b>portal de Classe ${d.rank}</b> apareceu na cidade! Feche ele em 24 horas ou haverá uma <b>quebra de dungeon</b>.`, d.rank === 'S' || d.rank === 'A', '🌀 NOVO PORTAL'); particulas(x, 3, z, RANKS[d.rank].cor, 30, 6, 1); } return p; }
-  function tiraPortal(p) { scene.remove(p.g); POR.splice(POR.indexOf(p), 1); S.portais = S.portais.filter(d => d !== p.d); salva(); }
+  function tiraPortal(p) { scene.remove(p.g); POR.splice(POR.indexOf(p), 1); S.portais = S.portais.filter(d => d !== p.d); salva(); if (p.d.teste) setTimeout(portalTeste, 3000); }
   function quebraPortal(p) { p.d.estado = 'quebrado'; salva(); const R = RANKS[p.d.rank]; tremor = 0.9; particulas(p.d.x, 3, p.d.z, R.cor, 50, 9, 1.4, 1); onda(p.d.x, p.d.z, R.cor, 14); p.disco.material.uniforms.uQ.value = 1;
     sistema(`<b>QUEBRA DE DUNGEON!</b> O portal de Classe ${p.d.rank} não foi fechado a tempo. Os monstros estão destruindo a cidade!`, true, '🚨 EMERGÊNCIA');
     for (let i = 0; i < R.n; i++) { const a = i / R.n * 6.28, t = R.tipos[i % R.tipos.length]; const m = criaMonstro(t, p.d.rank, p.d.x + Math.cos(a) * 3, p.d.z + Math.sin(a) * 3, { quebra: true }); m.portal = p.d.id; }
@@ -379,7 +398,7 @@
       if (p.d.estado === 'quebrado' && !MON.some(m => m.quebra && m.portal === p.d.id && !m.morto)) { sistema(`A quebra de dungeon de Classe ${p.d.rank} foi <b>contida</b>! A cidade está a salvo.`, false, '✅ AMEAÇA ELIMINADA'); ganhaXp(Math.round(150 * RANKS[p.d.rank].mult)); TRANS.forEach(c => { c.parado = false; }); tiraPortal(p); return; }
       p.labT = (p.labT || 0) - dt; if (p.labT <= 0) { p.labT = 1; desenhaLabel(p); } });
     // portais novos de tempos em tempos (no máximo 6 ao mesmo tempo)
-    if (!jog.emDG && agora - S.ultimoPortal > (TESTE ? 40e3 : 4 * 60e3) && POR.filter(p => p.d.estado === 'aberto').length < 6) { S.ultimoPortal = agora; novoPortal(); } }
+    if (!jog.emDG && agora - S.ultimoPortal > (TESTE ? 40e3 : 4 * 60e3) && POR.filter(p => p.d.estado === 'aberto' && !p.d.teste).length < 6) { S.ultimoPortal = agora; novoPortal(); } }
 
   // ---------------- DUNGEON (dentro do portal) ----------------
   const DG = { g: grp(scene), ativo: false, portal: null, onda: 0, saida: null, R: 40 }; DG.g.visible = false;
@@ -499,7 +518,9 @@
     renderer.render(scene, cam); }
 
   // ---------------- COMEÇO ----------------
-  function comeca() { const st = status(); jog.hp = st.hp; jog.mp = st.mp;
+  function portalTeste() { if (POR.some(p => p.d.teste)) return; const d = { id: 'teste', teste: true, rank: 'S', x: p0.x - 22, z: p0.z - 6, ry: Math.PI / 2, nasce: Date.now(), quebra: 1e15, estado: 'aberto' }; criaPortalVisual(d); }
+  function comeca() { if (S.nv < 70) { S.nv = 70; S.xp = 0; salva(); } // caçador já começa no Rank S (pra testar)
+    const st = status(); jog.hp = st.hp; jog.mp = st.mp; portalTeste();
     S.portais.forEach(d => criaPortalVisual(d));
     if (S.novo) { S.novo = false; // primeira vez: uns portais de cada classe pra você ver (um deles quase quebrando)
       novoPortal('D', 0, false); novoPortal('C', 5 * HORA, false); novoPortal('B', 12 * HORA, false); novoPortal('A', 20 * HORA, false); novoPortal('S', 2 * HORA, false); const q = novoPortal('D', DIA - 75e3, false);
@@ -510,6 +531,6 @@
     for (let i = 0; i < Math.min(6, S.sombras || 0); i++) { const s = criaMonstro(['goblin', 'lobo', 'orc'][i % 3], 'D', p0.x - 2 - i, p0.z - 2, { sombra: true }); s.hp = 999; s.vel = 5; }
     $('carregando').style.display = 'none'; requestAnimationFrame(loop); }
   const p0 = jog.g.position.clone();
-  window.__jogo = { S, POR, MON, jog, TRANS, PEDS, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
+  window.__jogo = { S, POR, MON, jog, TRANS, PEDS, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
   carregaCacador().finally(comeca);
 })();
