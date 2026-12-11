@@ -220,7 +220,7 @@
     const cx = clamp(lx, -hx, hx), cz = clamp(lz, -hz, hz), ex = lx - cx, ez = lz - cz, d = Math.hypot(ex, ez); if (d >= r) return;
     if (d > 0.0001) { lx = cx + ex / d * r; lz = cz + ez / d * r; } else { const o = [hx - lx, lx + hx, hz - lz, lz + hz], k = o.indexOf(Math.min(...o)); if (k === 0) lx = hx + r; else if (k === 1) lx = -hx - r; else if (k === 2) lz = hz + r; else lz = -hz - r; }
     p.x = c.x + lx * co + lz * si; p.z = c.z - lx * si + lz * co; }
-  function colide(p, r) { if (transito.upd) { for (const c of CARCOL) colideCarro(p, r, c); for (const c of TRANS) if (c.x != null) colideCarro(p, r, c); } for (const b of COL) { if (b.morto) continue; const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1); const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+  function colide(p, r) { if (transito.upd && !(p.y > 2.5)) { for (const c of CARCOL) colideCarro(p, r, c); for (const c of TRANS) if (c.x != null) colideCarro(p, r, c); } for (const b of COL) { if (b.morto || p.y > b.h) continue; const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1); const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
       if (d < r) { if (d > 0.0001) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; } else { const e = [p.x - b.x0, b.x1 - p.x, p.z - b.z0, b.z1 - p.z], k = e.indexOf(Math.min(...e)); if (k === 0) p.x = b.x0 - r; else if (k === 1) p.x = b.x1 + r; else if (k === 2) p.z = b.z0 - r; else p.z = b.z1 + r; } } }
     const lim = MEIO + 30; p.x = clamp(p.x, -lim, lim); p.z = clamp(p.z, -lim, lim); }
 
