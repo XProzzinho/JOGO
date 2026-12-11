@@ -24,10 +24,10 @@ so = sys.argv[1:] or list(PECAS)
 for nome in so:
     w, h, desc = PECAS[nome]
     corpo = json.dumps({'inputs': desc + ', ' + ESTILO, 'parameters': {'width': w, 'height': h, 'num_inference_steps': 4, 'seed': 7}}).encode()
-    for tent in range(4):
+    for tent in range(2):
         try:
             req = urllib.request.Request(URL, data=corpo, headers={'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json', 'Accept': 'image/png'})
-            with urllib.request.urlopen(req, timeout=180) as r: dados = r.read(); tipo = r.headers.get('Content-Type', '')
+            with urllib.request.urlopen(req, timeout=90) as r: dados = r.read(); tipo = r.headers.get('Content-Type', '')
             if not tipo.startswith('image'): raise Exception(dados[:300])
             open(f'{OUT}/{nome}.png', 'wb').write(dados); print('ok', nome, len(dados), flush=True); break
         except urllib.error.HTTPError as e: print('erro', nome, e.code, e.read()[:300], flush=True); time.sleep(15)
