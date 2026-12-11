@@ -1,0 +1,38 @@
+name: Monstros 3D no Kaggle (GPU grátis)
+on:
+  workflow_dispatch:
+    inputs:
+      quais:
+        description: 'Quais (vazio = os que faltam): predador, alien, esqueleto, rocha, ciclope, espirito, mimico'
+        required: false
+        default: ''
+permissions:
+  contents: write
+  actions: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install kaggle pillow && npm install --no-save meshoptimizer@0.21
+      - name: Gerar no Kaggle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          QUAIS: ${{ github.event.inputs.quais }}
+        run: python tools/kaggle3d.py
+      - name: Salvar e atualizar o site e o APK
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "kaggle-bot" && git config user.email "kaggle-bot@users.noreply.github.com"
+          git add modelos/monstros modelos/kaggle 2>/dev/null || true
+          if git commit -m "Monstros 3D do Kaggle"; then git pull --rebase && git push && gh workflow run site.yml && gh workflow run apk.yml; else echo "nada novo"; fi
