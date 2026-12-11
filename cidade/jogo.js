@@ -469,13 +469,13 @@
   // lista de portais
   let alvoGuia = null;
   function painelPortais() { const el = $('painel'); const q = jog.g.position; const lst = POR.slice().sort((a, b) => ORDEM.indexOf(a.d.rank) - ORDEM.indexOf(b.d.rank));
-    el.innerHTML = (() => { const [ax, az] = portaAssoc(); return `<h3>LOCAIS</h3><div class="pt" data-id="assoc"><div class="l" style="background:#58c8ff">🏛</div><div class="tx"><b>Associação dos Caçadores</b><small>${Math.round(Math.hypot(ax - q.x, az - q.z))} m · medição de poder</small></div><span>➤</span></div>`; })() + '<h3 style="margin-top:12px">PORTAIS ATIVOS</h3>' + (lst.length ? '' : '<p style="text-align:center;opacity:.8">Nenhum portal aberto agora.</p>') + lst.map(p => { const R = RANKS[p.d.rank]; return `<div class="pt" data-id="${p.d.id}"><div class="l" style="background:${R.cor}">${p.d.rank}</div><div class="tx"><b>${p.d.teste ? 'Portal S — TESTE' : p.d.estado === 'quebrado' ? '🚨 QUEBRA DE DUNGEON' : 'Portal Classe ' + p.d.rank}</b><small>${Math.round(Math.hypot(p.d.x - q.x, p.d.z - q.z))} m · ${p.d.teste ? 'não quebra' : p.d.estado === 'quebrado' ? 'monstros na rua!' : 'quebra em ' + fmt(p.d.quebra - Date.now())}</small></div><span>➤</span></div>`; }).join('') + '<button class="fx">Fechar</button>';
+    el.innerHTML = (() => { const [ax, az] = portaAssoc(); return `<h3>LOCAIS</h3><div class="pt" data-id="assoc"><div class="l" style="background-image:url(ui/assoc.png)"></div><div class="tx"><b>Associação dos Caçadores</b><small>${Math.round(Math.hypot(ax - q.x, az - q.z))} m · medição de poder</small></div><span>➤</span></div>`; })() + '<h3 style="margin-top:12px">PORTAIS ATIVOS</h3>' + (lst.length ? '' : '<p style="text-align:center;opacity:.8">Nenhum portal aberto agora.</p>') + lst.map(p => { const R = RANKS[p.d.rank]; return `<div class="pt" data-id="${p.d.id}"><div class="l" style="background-image:url(ui/${p.d.estado === 'quebrado' ? 'e_alerta' : 'e_' + p.d.rank}.png)">${p.d.estado === 'quebrado' ? '!' : p.d.rank}</div><div class="tx"><b>${p.d.teste ? 'Portal S — TESTE' : p.d.estado === 'quebrado' ? '🚨 QUEBRA DE DUNGEON' : 'Portal Classe ' + p.d.rank}</b><small>${Math.round(Math.hypot(p.d.x - q.x, p.d.z - q.z))} m · ${p.d.teste ? 'não quebra' : p.d.estado === 'quebrado' ? 'monstros na rua!' : 'quebra em ' + fmt(p.d.quebra - Date.now())}</small></div><span>➤</span></div>`; }).join('') + '<button class="fx">Fechar</button>';
     el.style.display = 'block'; el.querySelectorAll('.pt').forEach(d => tap(d, () => { if (d.dataset.id === 'assoc') { const [ax, az] = portaAssoc(); alvoGuia = { fixo: true, d: { x: ax, z: az } }; } else alvoGuia = POR.find(p => p.d.id === +d.dataset.id); el.style.display = 'none'; sistema('Rota marcada. Siga a seta.', false); })); tap(el.querySelector('.fx'), () => { el.style.display = 'none'; }); }
   tap($('btnPortais'), painelPortais);
 
   // ---------------- HUD e minimapa ----------------
   const mm = $('mmc').getContext('2d');
-  function hud() { const st = status(); $('sNome').textContent = S.nome; $('sRank').textContent = RANK_CAC(); $('sRank').style.background = S.rank ? CL(S.rank)[2] : '#58c8ff'; $('sNv').textContent = 'Nv ' + S.nv + (S.despertar ? '  ⚡DUPLO' : ''); if (0) $('sNv').textContent = 'Nv ' + S.nv;
+  function hud() { const st = status(); $('sNome').textContent = S.nome; $('sRank').textContent = RANK_CAC(); $('sRank').style.backgroundImage = 'url(ui/e_' + (S.rank || 'B') + '.png)'; $('sNv').textContent = 'Nv ' + S.nv + (S.despertar ? '  ⚡DUPLO' : ''); if (0) $('sNv').textContent = 'Nv ' + S.nv;
     $('hp').firstChild.style.transform = `scaleX(${clamp(jog.hp / st.hp, 0, 1)})`; $('mp').firstChild.style.transform = `scaleX(${clamp(jog.mp / st.mp, 0, 1)})`; $('xp').firstChild.style.transform = `scaleX(${clamp(S.xp / xpPara(S.nv), 0, 1)})`;
     $('hpT').textContent = Math.max(0, Math.round(jog.hp)) + ' / ' + st.hp; $('mpT').textContent = Math.round(jog.mp) + ' / ' + st.mp; $('moedas').textContent = '💰 ' + S.moedas.toLocaleString('pt-BR') + '   👤 Sombras: ' + AMIGOS().length;
     $('bSkill').classList.toggle('cd', jog.skillCd > 0 || jog.mp < 20); $('bDash').classList.toggle('cd', jog.dashCd > 0); $('bArise').style.display = essenciaPerto() ? 'flex' : 'none'; $('bEntrar').style.display = portalPerto() ? 'flex' : 'none';
@@ -552,32 +552,24 @@
   const RL = document.createElement('div'); RL.className = 'sis orn'; RL.id = 'medicao';
   RL.innerHTML = '<h3>MEDIÇÃO DE PODER</h3><div class="medCorpo"><div class="medEsq"><canvas id="rlC" width="640" height="660"></canvas></div><div class="medDir"><div id="rlInfo" class="sub"></div><div id="rlRes" class="res"></div><div class="bts"><button id="rlGira" class="btMedir">MEDIR PODER</button><button id="rlFecha" class="btAco">FECHAR</button></div><div class="chances">Chances: F 30% · E 25% · D 18% · C 12% · B 8% · A 4,5% · S 1,7% · SS 0,5% · SSS 0,3%</div></div></div>';
   document.body.appendChild(RL); const rlC = $('rlC').getContext('2d'); let rlGirando = false, medNivel = -1, raios = [];
-  const yN = i => 590 - i * 64;   // altura de cada classe no medidor (F embaixo, SSS em cima)
-  function desenhaMedidor(nv, final) { const g = rlC, cx = 320, top = 50, bot = 640; g.clearRect(0, 0, 640, 660);
+  const TUBO = new Image(); TUBO.src = 'ui/tubo.png'; TUBO.onload = () => { if (RL.style.display === 'block' && !rlGirando) desenhaMedidor(medNivel, !!S.rank); };
+  const yN = i => 577 - i * 56.7;   // altura de cada classe no medidor (F embaixo, SSS em cima), alinhada com as marcas do tubo
+  function desenhaMedidor(nv, final) { const g = rlC, cx = 320, th = 620, tw = 215 * th / 700, tx = cx - tw / 2, ty = 30, k = th / 700; g.clearRect(0, 0, 640, 660);
+    // tubo (arte da sua imagem)
+    if (TUBO.complete && TUBO.naturalWidth) g.drawImage(TUBO, tx, ty, tw, th);
+    // canal de energia: o que está acima do nível fica escuro (vidro apagado)
+    const c0 = tx + 70 * k, c1 = tx + 144 * k, it = ty + 46 * k, ib = ty + 650 * k; const yt = nv >= 0 ? Math.max(it, yN(nv)) : ib;
+    g.save(); g.beginPath(); g.rect(c0, it, c1 - c0, yt - it); g.clip(); const vg = g.createLinearGradient(c0, 0, c1, 0); vg.addColorStop(0, '#04070e'); vg.addColorStop(0.5, '#0c1422'); vg.addColorStop(1, '#04070e'); g.fillStyle = vg; g.globalAlpha = 0.95; g.fillRect(c0, it, c1 - c0, yt - it); g.restore();
+    if (nv >= 0) { // raios vivos por cima da energia
+      g.save(); g.beginPath(); g.rect(c0, yt, c1 - c0, ib - yt); g.clip(); g.strokeStyle = 'rgba(235,245,255,.75)'; g.lineWidth = 2; g.shadowColor = '#cfe8ff'; g.shadowBlur = 12;
+      for (let r = 0; r < 2; r++) { g.beginPath(); let x = cx + (Math.random() - 0.5) * 16, y = ib; g.moveTo(x, y); while (y > yt) { y -= 12 + Math.random() * 16; x = clamp(x + (Math.random() - 0.5) * 20, c0 + 4, c1 - 4); g.lineTo(x, Math.max(y, yt)); } g.stroke(); } g.restore();
+      // guarda da espada (marcador)
+      const cor = CLASSES[clamp(Math.round(nv), 0, 8)][2]; g.save(); g.shadowColor = final ? cor : '#e8f4ff'; g.shadowBlur = 26; const gw = 96; const gg = g.createLinearGradient(0, yt - 7, 0, yt + 7); gg.addColorStop(0, '#ffffff'); gg.addColorStop(1, '#8aa0c0'); g.fillStyle = gg; g.fillRect(cx - gw, yt - 6, gw * 2, 12);
+      g.fillStyle = final ? cor : '#bfe4ff'; [[cx - gw - 6, -1], [cx + gw + 6, 1]].forEach(([x, sd]) => { g.beginPath(); g.moveTo(x - 14 * sd, yt); g.lineTo(x + 4 * sd, yt - 16); g.lineTo(x + 18 * sd, yt); g.lineTo(x + 4 * sd, yt + 16); g.closePath(); g.fill(); }); g.restore(); }
     // escala: classes à esquerda e poder à direita
     CLASSES.forEach((c, i) => { const y = yN(i), aceso = nv >= i - 0.02 && nv >= 0, atual = final && Math.round(nv) === i; g.textBaseline = 'middle';
-      g.font = '900 ' + (atual ? 50 : 42) + 'px system-ui'; g.textAlign = 'right'; g.fillStyle = c[2]; g.globalAlpha = aceso ? 1 : 0.55; g.shadowColor = c[2]; g.shadowBlur = aceso ? 16 : 0; g.fillText(c[0], cx - 92, y);
-      g.shadowBlur = 0; g.fillRect(cx - 82, y - 1.5, 22, 3); g.fillRect(cx + 60, y - 1.5, 22, 3);
-      g.font = (atual ? '800 22px' : '700 26px') + ' system-ui'; g.textAlign = 'left'; g.fillStyle = atual ? '#ffe9a8' : i >= 7 ? '#ffd23c' : '#9ad0ff'; g.fillText(atual ? 'NÍVEL DE PODER' : PODER[i], cx + 92, y); g.globalAlpha = 1;
-      for (let k = 1; k < 4 && i < 8; k++) { g.fillStyle = 'rgba(150,190,230,.35)'; g.fillRect(cx - 74, y - k * 16, 12, 2); g.fillRect(cx + 62, y - k * 16, 12, 2); } });
-    // moldura do tubo (formato de lâmina)
-    const w = 50; g.save(); g.beginPath(); g.moveTo(cx, top - 34); g.lineTo(cx + w, top + 20); g.lineTo(cx + w, bot - 26); g.lineTo(cx, bot + 6); g.lineTo(cx - w, bot - 26); g.lineTo(cx - w, top + 20); g.closePath();
-    const mg = g.createLinearGradient(cx - w, 0, cx + w, 0); mg.addColorStop(0, '#3a4658'); mg.addColorStop(0.5, '#8a9ab0'); mg.addColorStop(1, '#2a3444'); g.fillStyle = mg; g.fill(); g.lineWidth = 3; g.strokeStyle = '#c8d8ec'; g.stroke(); g.restore();
-    // vidro interno
-    const iw = 24, it = top + 6, ib = bot - 30; g.fillStyle = '#060a12'; g.beginPath(); g.roundRect ? g.roundRect(cx - iw, it, iw * 2, ib - it, 20) : g.rect(cx - iw, it, iw * 2, ib - it); g.fill();
-    // energia
-    if (nv >= 0) { const yt = Math.max(it + 6, yN(nv)); const eg = g.createLinearGradient(0, ib, 0, yN(8)); eg.addColorStop(0, '#2ad8ff'); eg.addColorStop(0.45, '#6a7aff'); eg.addColorStop(0.75, '#b05aff'); eg.addColorStop(0.9, '#ffb03a'); eg.addColorStop(1, '#fff0a0');
-      g.save(); g.beginPath(); g.roundRect ? g.roundRect(cx - iw + 4, yt, iw * 2 - 8, ib - yt - 4, 14) : g.rect(cx - iw + 4, yt, iw * 2 - 8, ib - yt - 4); g.clip(); g.fillStyle = eg; g.shadowColor = '#8ad8ff'; g.shadowBlur = 30; g.fillRect(cx - iw, yt, iw * 2, ib - yt);
-      const lg = g.createLinearGradient(cx - iw, 0, cx + iw, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,.55)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lg; g.fillRect(cx - 8, yt, 16, ib - yt);
-      // raios
-      g.strokeStyle = 'rgba(230,240,255,.9)'; g.lineWidth = 2.5; g.shadowColor = '#fff'; g.shadowBlur = 10; for (let r = 0; r < 2; r++) { g.beginPath(); let x = cx + (Math.random() - 0.5) * 20, y = ib; g.moveTo(x, y); while (y > yt) { y -= 14 + Math.random() * 18; x = clamp(x + (Math.random() - 0.5) * 22, cx - iw + 6, cx + iw - 6); g.lineTo(x, Math.max(y, yt)); } g.stroke(); }
-      g.restore();
-      // marcador (guarda da espada) no topo da energia
-      const c = CLASSES[clamp(Math.round(nv), 0, 8)][2]; g.save(); g.shadowColor = final ? c : '#cfe8ff'; g.shadowBlur = 24; g.fillStyle = '#e8f4ff'; g.fillRect(cx - 74, yt - 5, 148, 10); g.fillStyle = final ? c : '#8ad8ff';
-      [[cx - 82, yt], [cx + 82, yt]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x + 10, y); g.lineTo(x, y + 14); g.lineTo(x - 10, y); g.closePath(); g.fill(); }); g.restore(); }
-    // joias no topo e embaixo
-    g.fillStyle = '#ffd23c'; g.shadowColor = '#ffd23c'; g.shadowBlur = 14; g.beginPath(); g.moveTo(cx, top - 26); g.lineTo(cx + 12, top - 4); g.lineTo(cx, top + 14); g.lineTo(cx - 12, top - 4); g.closePath(); g.fill();
-    g.fillStyle = '#58c8ff'; g.shadowColor = '#58c8ff'; g.beginPath(); g.moveTo(cx, bot - 22); g.lineTo(cx + 12, bot - 6); g.lineTo(cx, bot + 10); g.lineTo(cx - 12, bot - 6); g.closePath(); g.fill(); g.shadowBlur = 0; }
+      g.font = '900 ' + (atual ? 50 : 40) + 'px system-ui'; g.textAlign = 'right'; g.fillStyle = c[2]; g.globalAlpha = aceso ? 1 : 0.6; g.shadowColor = c[2]; g.shadowBlur = aceso ? 18 : 0; g.fillText(c[0], cx - tw / 2 - 18, y); g.shadowBlur = 0;
+      g.font = (atual ? '800 22px' : '700 25px') + ' system-ui'; g.textAlign = 'left'; g.fillStyle = atual ? '#ffe9a8' : i >= 7 ? '#ffd23c' : i >= 5 ? '#c8a0ff' : '#9ad0ff'; g.fillText(atual ? 'NÍVEL DE PODER' : PODER[i], cx + tw / 2 + 16, y); g.globalAlpha = 1; }); }
   function infoRoleta() { $('rlInfo').innerHTML = `Tentativas: <b>${S.giros}</b> · Atual: <b style="color:${S.rank ? CL(S.rank)[2] : '#58c8ff'}">${S.rank || '—'}</b>` + (S.despertar ? ' · <b style="color:#ffd23c">⚡ Despertar Duplo</b>' : ''); $('rlGira').disabled = rlGirando || S.giros <= 0; }
   function abreRoleta() { RL.style.display = 'block'; $('rlRes').innerHTML = S.giros > 0 ? 'Toque em <b>MEDIR PODER</b>' : 'Sem tentativas. Ganhe mais nos níveis <b>10, 30, 50 e 70</b>.'; medNivel = S.rank ? CLASSES.indexOf(CL(S.rank)) : -1; desenhaMedidor(medNivel, !!S.rank); infoRoleta(); }
   function sorteiaClasse() { let t = Math.random() * 100; for (const c of CLASSES) { t -= c[1]; if (t <= 0) return c; } return CLASSES[0]; }
