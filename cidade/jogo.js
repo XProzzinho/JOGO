@@ -31,7 +31,7 @@
   // ---------------- CIDADE ----------------
   const BL = 46, RUA = 12, CAL = 3.5, NB = 10, MEIO = NB * BL / 2;  // quarteirão de 46 m, rua de 12 m, calçada de 3,5 m, 10x10 quarteirões
   const cidade = grp(scene);
-  const COL = []; // prédios: {x0,x1,z0,z1,i,hp,max,h}
+  const COL = []; let TELHADOS = null; // prédios: {x0,x1,z0,z1,i,hp,max,h}
   // chão com ruas, faixas, faixas de pedestre, calçadas e praças (tudo no shader: leve no celular)
   const chaoMat = new T.MeshLambertMaterial({ color: '#ffffff' });
   chaoMat.onBeforeCompile = sh => {
@@ -101,23 +101,23 @@
       const dc = Math.hypot(qx - NB / 2 + 0.5, qz - NB / 2 + 0.5) / (NB / 2); const alto = 1 - clamp(dc, 0, 1);
       const div = R() < 0.35 ? 1 : R() < 0.6 ? 2 : 4; const n = div === 4 ? 2 : 1, m = div >= 2 ? 2 : 1; const gap = 1.6;
       for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const w = (L - gap * (n - 1)) / n, d = (L - gap * (m - 1)) / m; const h = 8 + Math.pow(R(), 1.6) * (14 + alto * 70) + (div === 1 ? alto * 25 : 0);
-        lotes.push({ x: x0 + i * (w + gap) + w / 2, z: z0 + j * (d + gap) + d / 2, w: w * (0.82 + R() * 0.16), d: d * (0.82 + R() * 0.16), h, cor: PALETA[Math.floor(R() * PALETA.length)] }); } } }
+        lotes.push({ x: x0 + i * (w + gap) + w / 2, z: z0 + j * (d + gap) + d / 2, w: w * (0.82 + R() * 0.16), d: d * (0.82 + R() * 0.16), h, alto, div, cor: PALETA[Math.floor(R() * PALETA.length)] }); } } }
   const predios = new T.InstancedMesh(G.caixa, predMat, lotes.length); predios.castShadow = true; predios.receiveShadow = true;
   const _m4 = new T.Matrix4(), _q = new T.Quaternion(), _v = new T.Vector3(), _s = new T.Vector3(), _c = new T.Color();
-  function poePredio(i, fator) { const L = lotes[i], h = Math.max(1.2, L.h * fator); predios.setMatrixAt(i, _m4.compose(_v.set(L.x, h / 2, L.z), _q.identity(), _s.set(L.w, h, L.d))); predios.instanceMatrix.needsUpdate = true; }
+  function poePredio(i, fator) { const L = lotes[i]; if (L.refs) { L.refs.forEach(([im, k]) => { im.setMatrixAt(k, _m4.compose(_v.set(L.mx, 0, L.mz), _q.setFromAxisAngle(_s.set(0, 1, 0), L.mr), _s.set(L.mk, L.mk * L.mky * Math.max(0.08, fator), L.mk))); im.instanceMatrix.needsUpdate = true; }); return; } const h = Math.max(1.2, L.h * fator); predios.setMatrixAt(i, _m4.compose(_v.set(L.x, h / 2, L.z), _q.identity(), _s.set(L.w, h, L.d))); predios.instanceMatrix.needsUpdate = true; }
   lotes.forEach((L, i) => { poePredio(i, 1); predios.setColorAt(i, _c.set(L.cor)); COL.push({ x0: L.x - L.w / 2, x1: L.x + L.w / 2, z0: L.z - L.d / 2, z1: L.z + L.d / 2, i, hp: 300 + L.h * 8, max: 300 + L.h * 8, h: L.h }); });
   cidade.add(predios);
   // telhados: caixas de ar-condicionado e caixas d'água
   { const R = rng(77), lst = []; lotes.forEach(L => { const k = 1 + Math.floor(R() * 3); for (let i = 0; i < k; i++) lst.push([L.x + (R() - 0.5) * L.w * 0.6, L.h, L.z + (R() - 0.5) * L.d * 0.6, 1 + R() * 2.5]); });
-    const im = new T.InstancedMesh(G.caixa, mat('#7a7f88'), lst.length); lst.forEach(([x, y, z, s], i) => im.setMatrixAt(i, _m4.compose(_v.set(x, y + s * 0.35, z), _q.identity(), _s.set(s, s * 0.7, s)))); cidade.add(im); }
+    const im = new T.InstancedMesh(G.caixa, mat('#7a7f88'), lst.length); lst.forEach(([x, y, z, s], i) => im.setMatrixAt(i, _m4.compose(_v.set(x, y + s * 0.35, z), _q.identity(), _s.set(s, s * 0.7, s)))); cidade.add(im); TELHADOS = im; }
   const CORES_CARRO = ['#d8d8dc', '#1c1c22', '#b8202a', '#2a4a9a', '#e8e8ea', '#6a6a72', '#c8a020', '#2a6a4a'];
   // postes, árvores e carros estacionados
   const LUZES = []; { const R = rng(9), postes = [], arv = [], carros = [];
     for (let qx = 0; qx <= NB; qx++) for (let qz = 0; qz <= NB; qz++) { const cx = qx * BL + RUA / 2 - MEIO, cz = qz * BL + RUA / 2 - MEIO;
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => postes.push([cx + sx * (RUA / 2 + 0.8), cz + sz * (RUA / 2 + 0.8)]));
       if (qx < NB && qz < NB) { const parque = tipoQ(qx, qz) < 0.18, x0 = qx * BL + RUA - MEIO, z0 = qz * BL + RUA - MEIO, L = BL - RUA;
-        if (parque) for (let k = 0; k < 14; k++) arv.push([x0 + CAL + 2 + R() * (L - 2 * CAL - 4), z0 + CAL + 2 + R() * (L - 2 * CAL - 4), 0.8 + R() * 0.6]);
-        for (let k = 0; k < 4; k++) { const t = 4 + R() * (L - 8); [[x0 + t, z0 + 1.6], [x0 + t, z0 + L - 1.6], [x0 + 1.6, z0 + t], [x0 + L - 1.6, z0 + t]].forEach(([x, z], s) => { if (R() < 0.35) arv.push([x, z, 0.7 + R() * 0.3]); }); }
+        if (parque) for (let k = 0; k < 9; k++) arv.push([x0 + CAL + 2 + R() * (L - 2 * CAL - 4), z0 + CAL + 2 + R() * (L - 2 * CAL - 4), 0.8 + R() * 0.6]);
+        for (let k = 0; k < 4; k++) { const t = 4 + R() * (L - 8); [[x0 + t, z0 + 1.6], [x0 + t, z0 + L - 1.6], [x0 + 1.6, z0 + t], [x0 + L - 1.6, z0 + t]].forEach(([x, z], s) => { if (R() < 0.16) arv.push([x, z, 0.7 + R() * 0.3]); }); }
         for (let k = 0; k < 3; k++) { const t = 6 + R() * (L - 12), lado = Math.floor(R() * 4); const p = [[x0 + t, z0 - 1.6, Math.PI / 2], [x0 + t, z0 + L + 1.6, Math.PI / 2], [x0 - 1.6, z0 + t, 0], [x0 + L + 1.6, z0 + t, 0]][lado]; carros.push(p); } } }
     const poste = new T.InstancedMesh(G.cil, mat('#3a3e46'), postes.length), luz = new T.InstancedMesh(G.caixa, new T.MeshBasicMaterial({ color: '#fff3c8' }), postes.length);
     postes.forEach(([x, z], i) => { poste.setMatrixAt(i, _m4.compose(_v.set(x, 3, z), _q.identity(), _s.set(0.09, 6, 0.09))); luz.setMatrixAt(i, _m4.compose(_v.set(x, 6.05, z), _q.identity(), _s.set(0.5, 0.15, 0.5))); });
@@ -126,16 +126,7 @@
     arv.forEach(([x, z, s], i) => { tronco.setMatrixAt(i, _m4.compose(_v.set(x, 1.2 * s, z), _q.identity(), _s.set(0.18 * s, 2.4 * s, 0.18 * s))); copa.setMatrixAt(i, _m4.compose(_v.set(x, 3.2 * s, z), _q.setFromAxisAngle(_s.set(0, 1, 0), R() * 6), _s.set(1.5 * s, 1.6 * s, 1.5 * s))); copa.setColorAt(i, _c.set(['#3f7a3a', '#4a8a3f', '#356a33'][i % 3])); });
     cidade.add(tronco, copa);
     // árvores de verdade (Quaternius): cada lugar sorteia um dos 5 modelos; as de bloquinho ficam só até carregar
-    setTimeout(() => carrega('../modelos/quaternius/Arvores.glb').then(g => { const tipos = []; g.scene.updateMatrixWorld(true);
-      g.scene.traverse(o => { if (!o.isMesh) return; let n = o; while (n.parent && !/Tree_\d+$/.test(n.name)) n = n.parent; let t = tipos.find(t => t.nome === n.name); if (!t) tipos.push(t = { nome: n.name, partes: [] });
-        const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); const m = o.material.clone(); m.metalness = 0; m.roughness = 0.9; if (m.transparent) { m.transparent = false; m.alphaTest = 0.2; m.side = T.DoubleSide; } t.partes.push({ geo, m }); });
-      tipos.forEach(t => { const b = new T.Box3(); t.partes.forEach(p => { p.geo.computeBoundingBox(); b.union(p.geo.boundingBox); }); const c = b.getCenter(new T.Vector3()), k = 6 / (b.max.y - b.min.y);
-        t.partes.forEach(p => { p.geo.translate(-c.x, -b.min.y, -c.z); p.geo.scale(k, k, k); }); t.lst = []; });
-      if (!tipos.length) return; const R2 = rng(123); arv.forEach(a => tipos[Math.floor(R2() * tipos.length)].lst.push([a[0], a[1], a[2] * (0.85 + R2() * 0.4), R2() * 6.28]));
-      tipos.forEach(t => { if (!t.lst.length) return; t.partes.forEach(p => { const im = new T.InstancedMesh(p.geo, p.m, t.lst.length); im.castShadow = true; im.receiveShadow = true;
-        t.lst.forEach(([x, z, s, r], i) => im.setMatrixAt(i, _m4.compose(_v.set(x, 0, z), _q.setFromAxisAngle(_s.set(0, 1, 0), r), _s.set(s, s, s)))); im.computeBoundingSphere(); cidade.add(im); }); });
-      cidade.remove(tronco, copa); }).catch(e => console.warn('árvores', e)), 0);
-    criaCarros(carros, false); }
+    const estac = criaCarros(carros, false); setTimeout(() => carregaPack(arv, carros, tronco, copa, estac).catch(e => console.error('pack falhou', e.message, e.stack.slice(0, 300))), 0); }
   // carros: corpo + cabine (instanciados); alguns andando pelas ruas
   function criaCarros(lista, andando) { const corpo = new T.InstancedMesh(G.caixa, mat('#ffffff'), lista.length), cab = new T.InstancedMesh(G.caixa, mat('#ffffff'), lista.length), R = rng(andando ? 5 : 6);
     corpo.castShadow = cab.castShadow = true; const cs = lista.map(() => CORES_CARRO[Math.floor(R() * CORES_CARRO.length)]);
@@ -143,9 +134,86 @@
     lista.forEach((p, i) => { poe(i, p[0], p[1], p[2]); corpo.setColorAt(i, _c.set(cs[i])); cab.setColorAt(i, _c.set('#2a3440')); }); cidade.add(corpo, cab); return { corpo, cab, poe }; }
   const TRANS = []; const transito = (() => { const R = rng(31), lst = []; for (let k = 0; k < 26; k++) { const eixo = R() < 0.5 ? 'x' : 'z', linha = Math.floor(R() * (NB + 1)), dir = R() < 0.5 ? 1 : -1; const pos = (R() - 0.5) * MEIO * 2;
       const fixo = linha * BL + RUA / 2 - MEIO + dir * 2.4; TRANS.push({ eixo, fixo, pos, dir, vel: 7 + R() * 5 }); lst.push([0, 0, 0]); } return criaCarros(lst, true); })();
+
+  // ---------------- PACK DA CIDADE (prédios, carros, semáforos, placas, pessoas) ----------------
+  const NCH = 3, CHT = (MEIO * 2 + RUA) / NCH; const chunkDe = (x, z) => clamp(Math.floor((x + MEIO) / CHT), 0, NCH - 1) * NCH + clamp(Math.floor((z + MEIO) / CHT), 0, NCH - 1);
+  function partesDe(cena, sombra) { cena.updateMatrixWorld(true); const out = []; cena.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
+      const ajusta = m0 => { const m = m0.clone(); if ('metalness' in m) { m.metalness = 0; m.roughness = Math.max(0.65, m.roughness); } if (m.transparent && m.opacity > 0.95) { m.transparent = false; m.alphaTest = 0.3; } return m; };
+      out.push({ geo, m: Array.isArray(o.material) ? o.material.map(ajusta) : ajusta(o.material) }); }); return out; }
+  // junta todas as peças do mesmo material numa malha só (bem menos chamadas de desenho)
+  function junta(partes) { const sep = []; partes.forEach(p => { let g = p.geo.index ? p.geo.toNonIndexed() : p.geo;
+      if (Array.isArray(p.m)) { const gs = g.groups.length ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }]; gs.forEach(gr => sep.push({ g, ini: gr.start, n: gr.count, m: p.m[gr.materialIndex] || p.m[0] })); }
+      else sep.push({ g, ini: 0, n: g.attributes.position.count, m: p.m }); });
+    const chave = m => [m.name, m.color && m.color.getHex(), m.map && m.map.uuid, m.alphaTest, m.side, m.vertexColors, m.emissive && m.emissive.getHex()].join('|'); const grupos = new Map();
+    sep.forEach(s => { const k = chave(s.m); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(s); });
+    return [...grupos.values()].map(lst => { const tot = lst.reduce((a, s) => a + s.n, 0), temUV = lst.some(s => s.g.attributes.uv), temC = lst.some(s => s.g.attributes.color);
+      const P = new Float32Array(tot * 3), N = new Float32Array(tot * 3), U = temUV ? new Float32Array(tot * 2) : null, C = temC ? new Float32Array(tot * 3).fill(1) : null; let o = 0;
+      lst.forEach(s => { const A = s.g.attributes; for (let i = 0; i < s.n; i++) { const v = s.ini + i, d = o + i; P[d * 3] = A.position.getX(v); P[d * 3 + 1] = A.position.getY(v); P[d * 3 + 2] = A.position.getZ(v);
+          if (A.normal) { N[d * 3] = A.normal.getX(v); N[d * 3 + 1] = A.normal.getY(v); N[d * 3 + 2] = A.normal.getZ(v); } if (U && A.uv) { U[d * 2] = A.uv.getX(v); U[d * 2 + 1] = A.uv.getY(v); } if (C && A.color) { C[d * 3] = A.color.getX(v); C[d * 3 + 1] = A.color.getY(v); C[d * 3 + 2] = A.color.getZ(v); } } o += s.n; });
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); if (U) g.setAttribute('uv', new T.BufferAttribute(U, 2)); if (C) g.setAttribute('color', new T.BufferAttribute(C, 3));
+      const m = lst[0].m; if (C && !m.vertexColors) { m.vertexColors = !!lst.every(s => s.g.attributes.color); } if (!lst.some(s => s.g.attributes.normal)) g.computeVertexNormals(); return { geo: g, m }; }); }
+  function normaliza(partes) { const b = new T.Box3(); partes.forEach(p => { p.geo.computeBoundingBox(); b.union(p.geo.boundingBox); }); const c = b.getCenter(new T.Vector3()); partes.forEach(p => p.geo.translate(-c.x, -b.min.y, -c.z)); return b.getSize(new T.Vector3()); }
+  // instâncias paradas, separadas em pedaços da cidade (o celular só desenha o pedaço que a câmera vê)
+  function kitFixo(partes, lista, sombra) { const por = {}; lista.forEach(it => { const c = chunkDe(it.x, it.z); (por[c] = por[c] || []).push(it); });
+    Object.values(por).forEach(arr => partes.forEach(p => { const im = new T.InstancedMesh(p.geo, p.m, arr.length); arr.forEach((it, i) => { im.setMatrixAt(i, it.m4); (it.refs = it.refs || []).push([im, i]); }); im.castShadow = sombra !== false; im.receiveShadow = true; im.computeBoundingSphere(); cidade.add(im); })); }
+  function kitMovel(partes, n) { const ims = partes.map(p => { const im = new T.InstancedMesh(p.geo, p.m, n); im.castShadow = true; im.frustumCulled = false; cidade.add(im); return im; }); return { set(i, m4) { ims.forEach(im => im.setMatrixAt(i, m4)); }, upd() { ims.forEach(im => { im.instanceMatrix.needsUpdate = true; }); } }; }
+  const mat4 = (x, y, z, ry, sx, sy, sz) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), ry), new T.Vector3(sx, sy == null ? sx : sy, sz == null ? sx : sz));
+  const MC = n => '../modelos/cidade/' + n + '.glb';
+  async function carregaPack(arv, carros, tronco, copa, estac) {
+    const PN = ['Man', 'Woman', 'Business_Man', 'Casual_Character', 'Worker', 'Suit', 'Punk']; const pedsP = Promise.all(PN.map(n => carrega(MC(n)).catch(() => null)));
+    const pega = async (n, sombra) => { try { const g = await carrega(n); const pt = junta(partesDe(g.scene)); return { pt, tam: normaliza(pt), g }; } catch (e) { console.warn('pack', n, e); return null; } };
+    // ---- árvores (as que você escolheu) ----
+    pega('../modelos/quaternius/Arvores.glb').then(r => { if (!r) return; const tipos = []; const cena = r.g.scene; cena.updateMatrixWorld(true);
+      cena.traverse(o => { if (!o.isMesh) return; let n = o; while (n.parent && !/Tree_\d+$/.test(n.name)) n = n.parent; let t = tipos.find(t => t.nome === n.name); if (!t) tipos.push(t = { nome: n.name, partes: [] });
+        const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); const m = o.material.clone(); m.metalness = 0; m.roughness = 0.9; if (m.transparent) { m.transparent = false; m.alphaTest = 0.2; m.side = T.DoubleSide; } t.partes.push({ geo, m }); });
+      tipos.forEach(t => { const sz = normaliza(t.partes), k = 6 / sz.y; t.partes.forEach(p => p.geo.scale(k, k, k)); t.lst = []; });
+      const R2 = rng(123); arv.forEach(a => { const s = a[2] * (0.85 + R2() * 0.4); tipos[Math.floor(R2() * tipos.length)].lst.push({ x: a[0], z: a[1], m4: mat4(a[0], 0, a[1], R2() * 6.28, s) }); });
+      tipos.forEach(t => t.lst.length && kitFixo(t.partes, t.lst)); cidade.remove(tronco, copa); });
+    // ---- prédios ----
+    const NOMES = ['Skyscraper', 'Large_Building', 'Large_Building-ppwtREejXg', 'Apartment_building', 'Building', 'Bar', 'Hotel_Building', 'House_with_driveway', 'Hospital'];
+    const MOD = {}; (await Promise.all(NOMES.map(n => pega(MC(n))))).forEach((r, i) => { if (r) MOD[NOMES[i]] = r; });
+    if (Object.keys(MOD).length >= 3) { const R = rng(808), lista = {}; let hosp = 0;
+      const escolhe = L => { const op = L.alto > 0.62 ? ['Skyscraper', 'Skyscraper', 'Large_Building', 'Large_Building-ppwtREejXg'] : L.alto > 0.3 ? ['Large_Building', 'Large_Building-ppwtREejXg', 'Apartment_building', 'Building', 'Bar', 'Apartment_building'] : ['House_with_driveway', 'Hotel_Building', 'Building', 'Apartment_building', 'Bar'];
+        if (L.div === 1 && hosp < 2 && L.alto > 0.2 && L.alto < 0.6 && R() < 0.3 && MOD.Hospital) { hosp++; return 'Hospital'; } const v = op.filter(n => MOD[n]); return v[Math.floor(R() * v.length)] || Object.keys(MOD)[0]; };
+      lotes.forEach((L, i) => { const n = escolhe(L), M = MOD[n], t = M.tam; const girar = (t.x > t.z) !== (L.w > L.d); const fx = girar ? t.z : t.x, fz = girar ? t.x : t.z;
+        const k = Math.min(L.w / fx, L.d / fz) * 0.96; const ky = n === 'Skyscraper' ? 0.9 + R() * 0.5 : /Large/.test(n) ? (L.alto > 0.62 ? 1.6 + R() * 1.6 : 1 + R() * 0.6) : 1; const ry = (girar ? Math.PI / 2 : 0) + (R() < 0.5 ? Math.PI : 0);
+        L.mx = L.x; L.mz = L.z; L.mr = ry; L.mk = k; L.mky = ky; L.h = t.y * k * ky; const c = COL[i], hw = fx * k / 2, hd = fz * k / 2; c.x0 = L.x - hw; c.x1 = L.x + hw; c.z0 = L.z - hd; c.z1 = L.z + hd; c.h = L.h; c.hp = c.max = 300 + L.h * 8;
+        (lista[n] = lista[n] || []).push(L); L.m4 = mat4(L.x, 0, L.z, ry, k, k * ky, k); });
+      Object.entries(lista).forEach(([n, arr]) => kitFixo(MOD[n].pt, arr)); cidade.remove(predios); if (TELHADOS) cidade.remove(TELHADOS);
+      // outdoors em cima de alguns prédios
+      pega(MC('Billboard')).then(r => { if (!r) return; const lst = []; lotes.forEach(L => { if (L.h > 14 && L.h < 45 && R() < 0.12) { const s = 7 / r.tam.x; lst.push({ x: L.x, z: L.z, m4: mat4(L.x, L.h - 0.3, L.z, L.mr, s) }); } }); if (lst.length) kitFixo(r.pt, lst); }); }
+    // ---- carros ----
+    const CN = ['Car-unqqkULtRU', 'SUV', 'Convertible', 'Car', 'Mitsubishi_L200', 'Police_Car', '1994_Nissan_180MX'];
+    const CM = (await Promise.all(CN.map(n => pega(MC(n))))).filter(Boolean);
+    if (CM.length) { CM.forEach(c => { const k = 4.3 / c.tam.z; c.pt.forEach(p => p.geo.scale(k, k, k)); });
+      const R = rng(55), est = {}; carros.forEach((p, i) => { if (R() > 0.45) return; const ci = Math.floor(R() * CM.length); (est[ci] = est[ci] || []).push({ x: p[0], z: p[1], m4: mat4(p[0], 0, p[1], p[2] + (R() < 0.5 ? Math.PI : 0), 1) }); });
+      Object.entries(est).forEach(([ci, arr]) => kitFixo(CM[ci].pt, arr)); cidade.remove(estac.corpo, estac.cab);
+      // carros andando
+      const usa = TRANS.map((c, i) => i % CM.length), kits = CM.map((c, ci) => { const n = usa.filter(u => u === ci).length; return n ? kitMovel(c.pt, n) : null; }); const idx = usa.map((ci, i) => usa.slice(0, i).filter(u => u === ci).length);
+      cidade.remove(transito.corpo, transito.cab); const m = new T.Matrix4();
+      transito.poe = (i, x, z, ry) => { const k = kits[usa[i]]; if (k) k.set(idx[i], m.compose(_v.set(x, 0, z), _q.setFromAxisAngle(_s.set(0, 1, 0), ry), _s.set(1, 1, 1))); };
+      transito.upd = () => kits.forEach(k => k && k.upd()); }
+    // ---- semáforos e placas nas esquinas ----
+    const [SEM, PARE] = await Promise.all([pega(MC('Traffic_light-Q6k7Izx6YD')), pega(MC('Stop_sign'))]);
+    { const R = rng(66), ls = [], lp = []; for (let qx = 0; qx <= NB; qx++) for (let qz = 0; qz <= NB; qz++) { const cx = qx * BL + RUA / 2 - MEIO, cz = qz * BL + RUA / 2 - MEIO, o = RUA / 2 + 1.4;
+        if (SEM && R() < 0.7) { ls.push({ x: cx - o, z: cz - o, m4: mat4(cx - o, 0, cz - o, Math.PI, 3.6 / SEM.tam.y) }); ls.push({ x: cx + o, z: cz + o, m4: mat4(cx + o, 0, cz + o, 0, 3.6 / SEM.tam.y) }); }
+        else if (PARE) lp.push({ x: cx + o, z: cz - o, m4: mat4(cx + o, 0, cz - o, Math.PI / 2, 2.6 / PARE.tam.y) }); }
+      if (ls.length) kitFixo(SEM.pt, ls); if (lp.length) kitFixo(PARE.pt, lp); }
+    // ---- pessoas andando nas calçadas ----
+    if (window.SkeletonUtils) { const PG = (await pedsP).filter(Boolean); const R = rng(77);
+      for (let i = 0; i < 8 && PG.length; i++) { const g = PG[i % PG.length], o = SkeletonUtils.clone(g.scene); o.updateMatrixWorld(true); const hd = o.getObjectByName('Head'); let k = 1;
+        if (hd) { const v = new T.Vector3(); hd.getWorldPosition(v); if (v.y > 0.01) k = 1.6 / v.y; } o.scale.setScalar(k); o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+        const mix = new T.AnimationMixer(o), cl = g.animations.find(a => /walk/i.test(a.name) && !/gun|back/i.test(a.name)) || g.animations[0]; if (cl) mix.clipAction(cl).play();
+        const qx = Math.floor(R() * NB), qz = Math.floor(R() * NB), x0 = qx * BL + RUA - MEIO + 1.6, z0 = qz * BL + RUA - MEIO + 1.6, Lq = BL - RUA - 3.2;
+        const pe = { o, mix, x0, z0, L: Lq, t: R() * Lq * 4, v: 1.3 + R() * 0.4 }; scene.add(o); PEDS.push(pe); } } }
+  const PEDS = [];
+  function pedsFrame(dt) { const q = jog.g.position; PEDS.forEach(p => { const perto = !jog.emDG && Math.hypot(p.o.position.x - q.x, p.o.position.z - q.z) < 90; p.o.visible = perto;
+      const medo = MON.some(m => m.quebra && !m.morto && Math.hypot(m.g.position.x - p.o.position.x, m.g.position.z - p.o.position.z) < 25); p.t = (p.t + dt * p.v * (medo ? 2.6 : 1)) % (p.L * 4); const s = Math.floor(p.t / p.L), u = p.t % p.L;
+      const pos = [[p.x0 + u, p.z0, Math.PI / 2], [p.x0 + p.L, p.z0 + u, 0], [p.x0 + p.L - u, p.z0 + p.L, -Math.PI / 2], [p.x0, p.z0 + p.L - u, Math.PI]][s];
+      p.o.position.set(pos[0], 0, pos[1]); p.o.rotation.y = pos[2]; if (perto) p.mix.update(dt * (medo ? 2.4 : 1) * p.v / 1.4); }); }
   function transitoFrame(dt) { TRANS.forEach((c, i) => { if (!c.parado) c.pos += c.dir * c.vel * dt; if (c.pos > MEIO + 20) c.pos = -MEIO - 10; if (c.pos < -MEIO - 20) c.pos = MEIO + 10;
       const x = c.eixo === 'x' ? c.pos : c.fixo, z = c.eixo === 'x' ? c.fixo : c.pos; transito.poe(i, x, z, c.eixo === 'x' ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI)); c.x = x; c.z = z; });
-    transito.corpo.instanceMatrix.needsUpdate = transito.cab.instanceMatrix.needsUpdate = true; }
+    transito.corpo.instanceMatrix.needsUpdate = transito.cab.instanceMatrix.needsUpdate = true; if (transito.upd) transito.upd(); }
   function colide(p, r) { for (const b of COL) { if (b.morto) continue; const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1); const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
       if (d < r) { if (d > 0.0001) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; } else { const e = [p.x - b.x0, b.x1 - p.x, p.z - b.z0, b.z1 - p.z], k = e.indexOf(Math.min(...e)); if (k === 0) p.x = b.x0 - r; else if (k === 1) p.x = b.x1 + r; else if (k === 2) p.z = b.z0 - r; else p.z = b.z1 + r; } } }
     const lim = MEIO + 30; p.x = clamp(p.x, -lim, lim); p.z = clamp(p.z, -lim, lim); }
@@ -412,7 +480,7 @@
     jog.g.rotation.y = jog.ry;
     if (ANI.mix) { if (!jog.morto && jog.atkT > 0.32) { if (jog.vel > 5) toca('Running_A'); else if (jog.vel > 0.3) toca('Walking_A'); else toca('Idle_A', 0.25); } ANI.mix.update(dt); }
     // mundo
-    transitoFrame(dt); portaisFrame(dt); dgFrame(dt); MON.slice().forEach(m => monstroFrame(m, dt)); fxFrame(dt); numFrame(dt); ceuFrame(dt);
+    transitoFrame(dt); pedsFrame(dt); portaisFrame(dt); dgFrame(dt); MON.slice().forEach(m => monstroFrame(m, dt)); fxFrame(dt); numFrame(dt); ceuFrame(dt);
     // câmera
     const alvoY = p.y + 1.4; _f.set(p.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist, alvoY + Math.sin(camPitch) * camDist, p.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist);
     if (!jog.emDG) { // câmera não entra nos prédios
@@ -436,6 +504,6 @@
     for (let i = 0; i < Math.min(6, S.sombras || 0); i++) { const s = criaMonstro(['goblin', 'lobo', 'orc'][i % 3], 'D', p0.x - 2 - i, p0.z - 2, { sombra: true }); s.hp = 999; s.vel = 5; }
     $('carregando').style.display = 'none'; requestAnimationFrame(loop); }
   const p0 = jog.g.position.clone();
-  window.__jogo = { S, POR, MON, jog, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
+  window.__jogo = { S, POR, MON, jog, TRANS, PEDS, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
   carregaCacador().finally(comeca);
 })();
