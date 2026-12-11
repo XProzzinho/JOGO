@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'src/**', 'three.min.js', 'vozes/**', 'sons/**', 'icones/**', 'modelos/**']
+    paths: ['index.html', 'src/**', 'three.min.js', 'vozes/**', 'sons/**', 'icones/**', 'modelos/**', 'cidade/**']
 permissions:
   contents: write
 jobs:
@@ -17,7 +17,7 @@ jobs:
         run: |
           mkdir -p site/firebase
           for f in firebase-app-compat.js firebase-auth-compat.js firebase-firestore-compat.js firebase-database-compat.js; do curl -fsSL "https://cdn.jsdelivr.net/npm/firebase@10.12.2/$f" -o "site/firebase/$f"; done
-          cp -r index.html three.min.js vozes sons icones site/
+          cp -r index.html three.min.js vozes sons icones cidade site/
           mkdir -p site/modelos && cp -r modelos/kaykit modelos/monstros site/modelos/
           touch site/.nojekyll
       - name: Enviar pro branch gh-pages

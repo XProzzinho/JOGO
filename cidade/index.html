@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Portais — Cidade dos Caçadores</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05070d; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #e8f4ff; touch-action: none; }
+  #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  :root { --sis: #58c8ff; --sis2: #1b6fd8; --fundo: rgba(6, 14, 30, .78); }
+  .sis { background: var(--fundo); border: 1.5px solid var(--sis); box-shadow: 0 0 14px rgba(88, 200, 255, .45), inset 0 0 18px rgba(88, 200, 255, .12); border-radius: 6px; backdrop-filter: blur(3px); }
+  /* status */
+  #status { position: fixed; left: 10px; top: 10px; padding: 8px 12px; min-width: 210px; z-index: 5; }
+  #status .nm { font-weight: 800; letter-spacing: .5px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  #status .rk { font-weight: 900; color: #05070d; background: var(--sis); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+  .barra { height: 9px; border-radius: 5px; background: rgba(255, 255, 255, .1); margin-top: 5px; overflow: hidden; position: relative; }
+  .barra i { position: absolute; inset: 0; width: 100%; transform-origin: left; display: block; }
+  #hp i { background: linear-gradient(90deg, #ff3a5a, #ff7a6a); } #mp i { background: linear-gradient(90deg, #2a7aff, #6ad8ff); } #xp i { background: linear-gradient(90deg, #ffd23c, #fff08a); }
+  #status small { font-size: 10px; opacity: .8; display: flex; justify-content: space-between; margin-top: 2px; }
+  #moedas { margin-top: 5px; font-size: 12px; color: #ffe08a; }
+  /* sistema */
+  #msgs { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(92vw, 520px); }
+  .msg { padding: 8px 16px; font-size: 14px; text-align: center; animation: entra .3s ease-out; }
+  .msg b { color: var(--sis); } .msg.perigo { border-color: #ff3a5a; box-shadow: 0 0 18px rgba(255, 58, 90, .6); } .msg.perigo b { color: #ff6a7a; }
+  .msg .tit { font-size: 11px; letter-spacing: 3px; opacity: .85; display: block; margin-bottom: 2px; }
+  @keyframes entra { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+  /* minimapa */
+  #mm { position: fixed; right: 10px; top: 10px; width: 132px; height: 132px; z-index: 5; border-radius: 50%; overflow: hidden; padding: 0; }
+  #mm canvas { width: 100%; height: 100%; display: block; }
+  #btnPortais { position: fixed; right: 150px; top: 14px; z-index: 5; padding: 7px 12px; font-weight: 700; font-size: 13px; color: #e8f4ff; cursor: pointer; }
+  /* botões */
+  .bt { position: fixed; z-index: 5; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 11px; color: #e8f4ff; border: 2px solid var(--sis); background: rgba(6, 14, 30, .6); box-shadow: 0 0 12px rgba(88, 200, 255, .4); touch-action: none; }
+  .bt span { font-size: 22px; line-height: 1; }
+  .bt.cd { opacity: .45; } .bt.on { background: rgba(88, 200, 255, .35); }
+  #bAtk { right: 22px; bottom: 26px; width: 86px; height: 86px; } #bAtk span { font-size: 30px; }
+  #bDash { right: 118px; bottom: 22px; width: 62px; height: 62px; }
+  #bSkill { right: 104px; bottom: 98px; width: 62px; height: 62px; }
+  #bArise { right: 30px; bottom: 124px; width: 66px; height: 66px; border-color: #b46aff; box-shadow: 0 0 16px rgba(180, 106, 255, .7); display: none; }
+  #bEntrar { left: 50%; bottom: 110px; transform: translateX(-50%); width: auto; height: auto; border-radius: 8px; padding: 10px 22px; font-size: 15px; display: none; }
+  #joy { position: fixed; left: 0; top: 0; bottom: 0; width: 45%; z-index: 4; }
+  #joyBase { position: fixed; width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgba(88, 200, 255, .5); background: rgba(6, 14, 30, .3); display: none; z-index: 4; pointer-events: none; }
+  #joyBola { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: rgba(88, 200, 255, .55); box-shadow: 0 0 10px var(--sis); }
+  /* janela */
+  #painel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; width: min(92vw, 460px); max-height: 80vh; overflow: auto; padding: 14px 16px; display: none; }
+  #painel h3 { margin: 0 0 10px; letter-spacing: 3px; font-size: 14px; color: var(--sis); text-align: center; }
+  .pt { display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: 1px solid rgba(88, 200, 255, .2); cursor: pointer; }
+  .pt .l { width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; color: #05070d; }
+  .pt .tx { flex: 1; font-size: 13px; } .pt .tx small { display: block; opacity: .75; font-size: 11px; }
+  #painel .fx { margin-top: 10px; width: 100%; padding: 9px; border-radius: 6px; border: 1.5px solid var(--sis); background: transparent; color: #e8f4ff; font-weight: 700; }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 20; transition: opacity .45s; }
+  #vinheta { position: fixed; inset: 0; pointer-events: none; z-index: 3; box-shadow: inset 0 0 120px rgba(255, 30, 60, .0); transition: box-shadow .4s; }
+  #carregando { position: fixed; inset: 0; z-index: 30; background: #05070d; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; letter-spacing: 4px; }
+  #carregando b { color: var(--sis); font-size: 20px; text-shadow: 0 0 12px var(--sis); }
+  #seta { position: fixed; z-index: 5; pointer-events: none; display: none; font-size: 26px; color: var(--sis); text-shadow: 0 0 8px var(--sis); }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="vinheta"></div>
+<div id="carregando"><b>[ SISTEMA ]</b><span>Carregando a cidade...</span></div>
+<div id="status" class="sis">
+  <div class="nm"><span id="sNome">Caçador</span><span class="rk" id="sRank">E</span><span id="sNv" style="font-size:12px;opacity:.8">Nv 1</span></div>
+  <div class="barra" id="hp"><i></i></div><small><span>HP</span><span id="hpT"></span></small>
+  <div class="barra" id="mp"><i></i></div><small><span>MP</span><span id="mpT"></span></small>
+  <div class="barra" id="xp" style="height:5px"><i></i></div>
+  <div id="moedas"></div>
+</div>
+<div id="msgs"></div>
+<div id="mm" class="sis"><canvas id="mmc" width="264" height="264"></canvas></div>
+<button id="btnPortais" class="sis">🌀 Portais</button>
+<div id="joy"></div><div id="joyBase"><div id="joyBola"></div></div>
+<button class="bt" id="bAtk"><span>🗡️</span>ATACAR</button>
+<button class="bt" id="bDash"><span>💨</span>DASH</button>
+<button class="bt" id="bSkill"><span>🌀</span>CORTE</button>
+<button class="bt" id="bArise"><span>👤</span>ERGUER</button>
+<button class="bt sis" id="bEntrar">🌀 Entrar no portal</button>
+<div id="painel" class="sis"></div>
+<div id="seta">➤</div>
+<div id="fade"></div>
+<script src="../three.min.js"></script>
+<script src="gltf.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>
