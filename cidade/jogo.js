@@ -243,7 +243,7 @@
   let AC = null; function bip(f) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = 'triangle'; g.gain.setValueAtTime(0.06, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.25); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.26); } catch (e) {} }
 
   // ---------------- SALVAR ----------------
-  const SAVE = 'portais-cidade-v1'; let S = null; try { S = JSON.parse(localStorage.getItem(SAVE)); } catch (e) {}
+  const SAVE = 'portais-cidade-v2'; try { localStorage.removeItem('portais-cidade-v1'); } catch (e) {} let S = null; try { S = JSON.parse(localStorage.getItem(SAVE)); } catch (e) {}
   S = Object.assign({ nome: 'Caçador', nv: 1, xp: 0, moedas: 0, portais: [], seq: 0, ultimoPortal: 0, sombras: 0, novo: true }, S || {});
   const salva = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} };
   // classificação vem da ROLETA da Associação (F até SSS)
@@ -252,7 +252,7 @@
   const RANK_CAC = () => S.rank || '?';
   const rankPortal = r => r === 'SSS' || r === 'SS' ? 'S' : r === 'F' || r === 'E' || r === '?' ? 'D' : r;
   const xpPara = nv => Math.round(80 * Math.pow(nv, 1.45));
-  S.attr = S.attr || { str: 10, agi: 10, int: 10 }; if (S.pontos == null) S.pontos = 5; S.inv = S.inv || { pocao: 3, mana: 2, chave: 1, adaga: 1, manto: 1 }; if (!S.inv.espadaGelo) { S.inv.espadaGelo = 1; S.equip = 'espadaGelo'; } S.chat = S.chat || [];
+  S.attr = S.attr || { str: 10, agi: 10, int: 10 }; if (S.pontos == null) S.pontos = 5; S.inv = S.inv || { pocao: 3, mana: 2, chave: 1, adaga: 1, manto: 1 }; if (!S.inv.espadaGelo) S.inv.espadaGelo = 1; S.chat = S.chat || [];
   const EV = new EventTarget(); const emite = (n, d) => EV.dispatchEvent(new CustomEvent(n, { detail: d }));
   const status = () => { const k = S.rank ? CL(S.rank)[3] : 1, a = S.attr, eqA = S.inv.adaga ? 15 : 0, eqG = S.inv.manto ? 12 : 0;
     const eqW = S.equip && ARMAS[S.equip] ? ARMAS[S.equip].atk : 0; return { hp: Math.round((100 + S.nv * 22) * k), mp: Math.round((60 + S.nv * 6 + (a.int - 10) * 4) * k), atk: (12 + S.nv * 3.2 + (a.str - 10) * 1.5 + eqA + eqW) * k, agi: a.agi + eqG }; };
@@ -286,18 +286,19 @@
   // ---------- ARMAS EQUIPÁVEIS (empunhadas pelo cabo na mão direita) ----------
   const ARMAS = { espadaGelo: { arq: '../modelos/armas/EspadaGelo.glb', nome: 'Espada de Gelo', atk: 60, comp: 1.2, cabo: -0.85, ponta: 3.18, base: -1.41, cor: '#9ae8ff' } };
   const ESP = { rot: [0, 0, 0], pos: [0, 0.085, 0.025], incl: 0.25 }; const ARMA_GLB = {};
-  async function equipaArma(id) { if (jog.armaG) { jog.armaG.parent && jog.armaG.parent.remove(jog.armaG); jog.armaG = null; } (jog.adagas || []).forEach(d => { d.visible = !id; }); S.equip = id || null; salva(); if (!id || !jog.mixamo) return;
-    const A = ARMAS[id]; if (!ARMA_GLB[id]) ARMA_GLB[id] = (await carrega(A.arq)).scene; const mao = jog.modelo.getObjectByName('mixamorigRightHand'); if (!mao) return;
+  async function equipaArma(id) { if (jog.armaG) { jog.armaG.parent && jog.armaG.parent.remove(jog.armaG); jog.armaG = null; } (jog.adagas || []).forEach(d => { d.visible = !id; }); S.equip = id || null; salva(); if (!id || !jog.modelo) return;
+    const A = ARMAS[id]; if (!ARMA_GLB[id]) ARMA_GLB[id] = (await carrega(A.arq)).scene; const mao = jog.modelo.getObjectByName('mixamorigRightHand') || jog.modelo.getObjectByName('handslotr'); if (!mao) return; const kk = mao.name === 'handslotr';
     jog.modelo.updateMatrixWorld(true); const ws = new T.Vector3(); mao.getWorldScale(ws); const g = new T.Group(); g.scale.setScalar(1 / ws.x); mao.add(g);
     const piv = new T.Group(); g.add(piv); const e = ARMA_GLB[id].clone(true), k = A.comp / (A.ponta - A.base); e.scale.setScalar(k); e.position.y = -A.cabo * k; e.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); piv.add(e);
     // empunhadura: a lâmina sai do lado do polegar, apontando pra frente do corpo (um pouco pra baixo), com o cabo no meio do punho
     jog.armaG = g; jog.armaPiv = piv; jog.armaQ = new T.Quaternion(); await new Promise(r => setTimeout(r, 120)); jog.modelo.updateMatrixWorld(true);
+    if (kk) { jog.armaQ = new T.Quaternion(); g.position.set(0, 0, 0); posArma(); jog.armaG.userData.kk = true; return; }
     const qh = new T.Quaternion(); mao.getWorldQuaternion(qh); const fw = new T.Vector3(0, ESP.incl, 1).normalize().applyQuaternion(jog.g.quaternion).applyQuaternion(qh.invert());
     jog.armaQ = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), fw.normalize()); jog.armaG = g; jog.armaPiv = piv; posArma(); }
-  function posArma() { const g = jog.armaG; if (!g) return; g.position.set(ESP.pos[0], ESP.pos[1], ESP.pos[2]).multiplyScalar(g.scale.x); jog.armaPiv.quaternion.copy(jog.armaQ).multiply(new T.Quaternion().setFromEuler(new T.Euler(ESP.rot[0], ESP.rot[1], ESP.rot[2]))); }
+  function posArma() { const g = jog.armaG; if (!g) return; if (!g.userData.kk) g.position.set(ESP.pos[0], ESP.pos[1], ESP.pos[2]).multiplyScalar(g.scale.x); jog.armaPiv.quaternion.copy(jog.armaQ).multiply(new T.Quaternion().setFromEuler(new T.Euler(ESP.rot[0], ESP.rot[1], ESP.rot[2]))); }
   async function carregaCacador() { try { let g, quat = false, mx = false;
-      try { g = await carrega('../modelos/heroi/Heroi.glb'); mx = true; ANIMS = g.animations.filter(c => c.duration > 0.1).map(c => { c.name = 'Equipar'; c.tracks = c.tracks.filter(t => !/Hips\.position/.test(t.name)); return c; }); }
-      catch (e0) { try { g = await carrega('../modelos/quaternius/Adventurer.glb'); quat = true; ANIMS = g.animations.map(c => { const n = c.name.split('|').pop(); c.name = NOMES_Q[n] || n; return c; }); }
+      try { if (!window.HEROI_MIXAMO) throw 0; g = await carrega('../modelos/heroi/Heroi.glb'); mx = true; ANIMS = g.animations.filter(c => c.duration > 0.1).map(c => { c.name = 'Equipar'; c.tracks = c.tracks.filter(t => !/Hips\.position/.test(t.name)); return c; }); }
+      catch (e0) { try { if (!window.HEROI_QUAT) throw 0; g = await carrega('../modelos/quaternius/Adventurer.glb'); quat = true; ANIMS = g.animations.map(c => { const n = c.name.split('|').pop(); c.name = NOMES_Q[n] || n; return c; }); }
       catch (e) { const r = await Promise.all([carrega('../modelos/kaykit/Rogue_Hooded.glb'), carrega('../modelos/kaykit/animacoes/Rig_Medium_MovementBasic.glb'), carrega('../modelos/kaykit/animacoes/Rig_Medium_General.glb')]); g = r[0]; ANIMS = [...r[1].animations, ...r[2].animations]; } }
       const o = g.scene; const b = new T.Box3().setFromObject(o); let S1 = quat ? 1.05 : 1.8 / (b.max.y - b.min.y);
       if (mx) { o.updateMatrixWorld(true); const hv = new T.Vector3(); o.getObjectByName('mixamorigHead').getWorldPosition(hv); S1 = 1.6 / hv.y; jog.mixamo = {}; ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'].forEach(n => { const k = o.getObjectByName('mixamorig' + n); if (k) { k.userData.rest = k.quaternion.clone(); jog.mixamo[n] = k; } }); }
@@ -307,8 +308,8 @@
       toca('Idle_A', 0);
       // duas adagas (a marca do caçador)
       (mx ? [['mixamorigRightHand', 1], ['mixamorigLeftHand', -1]] : quat ? [['WristR', 1]] : [['handslotr', 1], ['handslotl', -1]]).forEach(([n, s]) => { const osso = o.getObjectByName(n); if (!osso) return; const d = grp(osso); o.updateMatrixWorld(true); const ws = new T.Vector3(); osso.getWorldScale(ws); d.scale.setScalar(1 / ws.x);
-        P(d, 'caixa', '#1a1a22', 0, 0.06, 0, 0.05, 0.14, 0.05); P(d, 'caixa', '#3a2a5a', 0, 0.14, 0, 0.14, 0.03, 0.05); if (quat) { d.rotation.set(Math.PI / 2, 0, 0); d.position.set(0, 0.07 / ws.x, 0.02 / ws.x); d.scale.multiplyScalar(1.6); } if (mx) { d.position.set(0, 0.09 / ws.x, 0.03 / ws.x); d.rotation.set(s * MXR[0], MXR[1], MXR[2]); jog.adagas = (jog.adagas || []).concat(d); } const l = P(d, 'cone', '#c8d2e8', 0, 0.36, 0, 0.04, 0.42, 0.012); P(d, 'cone', '#8a6aff', 0, 0.36, 0, 0.012, 0.4, 0.004, 0, 0, 0, true); });
-      if (mx && S.equip) equipaArma(S.equip);
+        P(d, 'caixa', '#1a1a22', 0, 0.06, 0, 0.05, 0.14, 0.05); P(d, 'caixa', '#3a2a5a', 0, 0.14, 0, 0.14, 0.03, 0.05); if (quat) { d.rotation.set(Math.PI / 2, 0, 0); d.position.set(0, 0.07 / ws.x, 0.02 / ws.x); d.scale.multiplyScalar(1.6); } if (mx) { d.position.set(0, 0.09 / ws.x, 0.03 / ws.x); d.rotation.set(s * MXR[0], MXR[1], MXR[2]); } jog.adagas = (jog.adagas || []).concat(d); const l = P(d, 'cone', '#c8d2e8', 0, 0.36, 0, 0.04, 0.42, 0.012); P(d, 'cone', '#8a6aff', 0, 0.36, 0, 0.012, 0.4, 0.004, 0, 0, 0, true); });
+      if (S.equip) equipaArma(S.equip);
       // segue os modelos dos monstros
     } catch (e) { console.warn('caçador', e); } }
 
@@ -361,7 +362,7 @@
   function remove(m) { scene.remove(m.g); const i = MON.indexOf(m); if (i >= 0) MON.splice(i, 1); }
   const AMIGOS = () => MON.filter(m => m.sombra && !m.morto);
   function danoMonstro(m, d, crit, deQuem) { if (m.morto || m.sombra) return; m.hp -= d; m.hitT = 0; numero(m.g.position.x, 1.4 * m.esc + 0.6, m.g.position.z, Math.round(d) + (crit ? '!' : ''), crit ? '#ffd23c' : '#e8f4ff');
-    if (m.hp <= 0) { m.morto = true; m.mortoT = 0; particulas(m.g.position.x, 1, m.g.position.z, RANKS[m.rank].cor, 14, 4, 0.7); ganhaXp(Math.round(m.Tp.xp * RANKS[m.rank].mult * (m.chefe ? 8 : 1))); S.moedas += Math.round((m.chefe ? 60 : 4) * RANKS[m.rank].mult); salva(); if (!m.chefe) m.essencia = 8; } }
+    if (m.hp <= 0) { m.morto = true; m.mortoT = 0; emite('abate', { tipo: m.tipo, rank: m.rank, chefe: m.chefe }); particulas(m.g.position.x, 1, m.g.position.z, RANKS[m.rank].cor, 14, 4, 0.7); ganhaXp(Math.round(m.Tp.xp * RANKS[m.rank].mult * (m.chefe ? 8 : 1))); S.moedas += Math.round((m.chefe ? 60 : 4) * RANKS[m.rank].mult); salva(); if (!m.chefe) m.essencia = 8; } }
   function monstroFrame(m, dt) { const g = m.g.position; m.t += dt;
     if (m.morto) { m.mortoT += dt; m.b.rotation.z = Math.min(Math.PI / 2, m.mortoT * 4); if (m.essencia > 0) { m.essencia -= dt; if (!m.essS) { m.essS = brilho('#8a4aff', 1.6, 0.7); m.essS.position.set(g.x, 0.8, g.z); scene.add(m.essS); } m.essS.material.opacity = 0.4 + Math.sin(m.t * 6) * 0.25; }
       if (m.mortoT > 1.2 && !(m.essencia > 0)) { if (m.essS) scene.remove(m.essS); remove(m); } return; }
@@ -483,7 +484,7 @@
   function habilidade() { if (jog.morto || jog.skillCd > 0 || jog.mp < 20) { if (jog.mp < 20) sistema('Mana insuficiente.', false); return; } jog.mp -= 20; jog.skillCd = 5; const p = jog.g.position, st = status(); onda(p.x, p.z, '#b46aff', 8); for (let i = 0; i < 4; i++) setTimeout(() => corte(p.x, p.y + 1, p.z, jog.ry + i * 1.6, '#b46aff', 3.2), i * 70);
     MON.filter(m => !m.morto && !m.sombra && m.dg === jog.emDG && Math.hypot(m.g.position.x - p.x, m.g.position.z - p.z) < 4.5 + m.raio).forEach(m => danoMonstro(m, st.atk * 2.6, true)); if (!jog.emDG) GANCHOS.ataque.forEach(f => f(p, jog.ry, 4.5, Math.PI, st.atk * 2.6)); tremor = 0.3; const a = ANI.a.Equipar || ANI.a.Use_Item || ANI.a.Throw; if (a === ANI.a.Equipar && a) { jog.clipT = 0.9; } if (a) { if (ANI.atual) ANI.atual.fadeOut(0.05); a.reset().setEffectiveTimeScale(1.6).fadeIn(0.05).play(); ANI.atual = a; jog.atkT = 0; } }
   function essenciaPerto() { const p = jog.g.position; return MON.find(m => m.morto && m.essencia > 0 && Math.hypot(m.g.position.x - p.x, m.g.position.z - p.z) < 6); }
-  function erguer() { const m = essenciaPerto(); if (!m) return; if (AMIGOS().length >= 6) { sistema('Você já tem o máximo de 6 soldados das sombras.', false); return; } if (jog.mp < 15) { sistema('Mana insuficiente.', false); return; } jog.mp -= 15;
+  function erguer() { const m = essenciaPerto(); if (!m) return; setTimeout(() => emite('erguer'), 0); if (AMIGOS().length >= 6) { sistema('Você já tem o máximo de 6 soldados das sombras.', false); return; } if (jog.mp < 15) { sistema('Mana insuficiente.', false); return; } jog.mp -= 15;
     m.essencia = 0; if (m.essS) scene.remove(m.essS); const pos = m.g.position.clone(); remove(m); const s = criaMonstro(m.tipo, 'D', pos.x, pos.z, { sombra: true, dg: jog.emDG }); s.g.position.y = pos.y; s.hp = 999; s.vel = Math.max(4.5, m.vel); s.dano = m.dano;
     particulas(pos.x, pos.y + 1, pos.z, '#8a4aff', 26, 4, 1); onda(pos.x, pos.z, '#8a4aff', 4); sistema('<b>Levante-se.</b> Um soldado das sombras se juntou a você.', false, '👤 EXTRAÇÃO DE SOMBRA'); S.sombras = AMIGOS().length; salva(); }
 
@@ -681,7 +682,7 @@
     const t0 = performance.now(), dur = 3800; let ult = -1;
     const passo = () => { const u = Math.min(1, (performance.now() - t0) / dur); const e = u < 0.82 ? 1 - Math.pow(1 - u / 0.82, 2.6) : 1; const extra = u < 0.82 ? 0 : Math.sin((u - 0.82) / 0.18 * Math.PI) * 0.35 * (1 - u);
       const nv = (alvo + 0.0) * e + extra; desenhaMedidor(nv, u >= 1); SALA.totem.setNivel(nv, u >= 1); const k = Math.floor(nv + 0.02); if (k !== ult) { ult = k; bip(420 + k * 70); } if (u < 1) requestAnimationFrame(passo); else fimGiro(c); }; passo(); }
-  function fimGiro(c) { rlGirando = false; const antes = S.rank, melhor = !antes || CLASSES.indexOf(c) > CLASSES.findIndex(x => x[0] === antes);
+  function fimGiro(c) { rlGirando = false; emite('medicao', c[0]); const antes = S.rank, melhor = !antes || CLASSES.indexOf(c) > CLASSES.findIndex(x => x[0] === antes);
     if (melhor) { S.rank = c[0]; const st = status(); jog.hp = st.hp; jog.mp = st.mp; } salva();
     $('rlRes').innerHTML = `<span class="orn-l" style="color:${c[2]}">❮❮</span> Resultado: <b style="font-size:30px;color:${c[2]};text-shadow:0 0 14px ${c[2]}">${c[0]}</b> <span class="orn-l" style="color:${c[2]}">❯❯</span><br><small>${melhor ? 'Nova classificação de caçador!' : 'Você manteve a sua classificação ' + antes + ' (é melhor).'}</small>`;
     sistema(melhor ? `Você foi classificado como Caçador de <b>Classe ${c[0]}</b>!` : `A medição deu <b>${c[0]}</b>. Você continua <b>Classe ${antes}</b>.`, false, '🔮 MEDIÇÃO DE PODER'); if (c[0] === 'SSS' || c[0] === 'SS') { tremor = 0.5; bip(1200); } infoRoleta(); }
@@ -715,9 +716,9 @@
 
   // ---------------- COMEÇO ----------------
   function portalTeste() { if (POR.some(p => p.d.teste)) return; const d = { id: 'teste', teste: true, rank: 'S', x: p0.x - 22, z: p0.z - 6, ry: Math.PI / 2, nasce: Date.now(), quebra: 1e15, estado: 'aberto' }; criaPortalVisual(d); }
-  function comeca() { if (S.nv < 70) { S.nv = 70; S.xp = 0; salva(); } // caçador já começa no Rank S (pra testar)
+  function comeca() {
     if (S.giros == null) S.giros = 1; verificaMetas(); const st = status(); jog.hp = st.hp; jog.mp = st.mp; portalTeste();
-    if (!S.rank) { setTimeout(() => { const [x, z] = portaAssoc(); alvoGuia = { fixo: true, d: { x, z } }; sistema('Você ainda não tem classificação. Vá até a <b>Associação dos Caçadores</b> (siga a seta) e meça seu poder.', false, '🏛 ASSOCIAÇÃO'); }, 9000); }
+    if (!S.rank) { setTimeout(() => { sistema('Você ainda não tem classificação. A <b>Associação dos Caçadores</b> (🏛 no minimapa) faz a Medição de Poder.', false, '🏛 ASSOCIAÇÃO'); }, 9000); }
     S.portais.forEach(d => criaPortalVisual(d));
     if (S.novo) { S.novo = false; // primeira vez: uns portais de cada classe pra você ver (um deles quase quebrando)
       novoPortal('D', 0, false); novoPortal('C', 5 * HORA, false); novoPortal('B', 12 * HORA, false); novoPortal('A', 20 * HORA, false); novoPortal('S', 2 * HORA, false); const q = novoPortal('D', DIA - 75e3, false);
@@ -727,6 +728,6 @@
       setTimeout(() => sistema('Um portal de <b>Classe D</b> perto de você vai quebrar em <b>1 minuto</b>!', true), 6000); }
     for (let i = 0; i < Math.min(6, S.sombras || 0); i++) { const s = criaMonstro(['goblin', 'lobo', 'orc'][i % 3], 'D', p0.x - 2 - i, p0.z - 2, { sombra: true }); s.hp = 999; s.vel = 5; }
     $('carregando').style.display = 'none'; requestAnimationFrame(loop); }
-  window.__jogo = { ARMAS, ESP, equipaArma, posArma, HX, MXR, GANCHOS, carrega, colide, danoJogador, numero, particulas, corte, onda, scene, cam, MEIO, BL, RUA, NB, CAL, get emSala() { return !!jog.emSala; }, EV, ganhaXp, sistema, salva, status, xpPara, CL, CLASSES, RANKS, fmt, bip, guia(x, z) { alvoGuia = { fixo: true, d: { x, z } }; }, guiaObj(d) { alvoGuia = { fixo: true, d }; }, S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
+  window.__jogo = { p0, emite, ARMAS, ESP, equipaArma, posArma, HX, MXR, GANCHOS, carrega, colide, danoJogador, numero, particulas, corte, onda, scene, cam, MEIO, BL, RUA, NB, CAL, get emSala() { return !!jog.emSala; }, EV, ganhaXp, sistema, salva, status, xpPara, CL, CLASSES, RANKS, fmt, bip, guia(x, z) { alvoGuia = { fixo: true, d: { x, z } }; }, guiaObj(d) { alvoGuia = { fixo: true, d }; }, S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
   carregaCacador().finally(comeca);
 })();
