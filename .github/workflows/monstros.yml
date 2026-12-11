@@ -1,0 +1,32 @@
+name: Monstros 3D (todo dia)
+on:
+  schedule:
+    - cron: '17 15 * * *'   # 12:17 em Brasília
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install gradio_client pillow && npm install --no-save meshoptimizer@0.21
+      - name: Gerar os que faltam
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python tools/monstros_diario.py
+      - name: Salvar e atualizar o site e o APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "monstros-bot" && git config user.email "monstros-bot@users.noreply.github.com"
+          git add modelos/monstros
+          if git commit -m "Monstros 3D novos (Hunyuan3D)"; then git pull --rebase && git push && gh workflow run site.yml && gh workflow run apk.yml; else echo "nada novo hoje"; fi

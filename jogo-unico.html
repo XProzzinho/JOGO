@@ -19917,6 +19917,25 @@ const ArcaneWingSystem = (function () {
   desenhaCriar = (orig => function (passo) { orig(passo); if (passo === 2) kkDesenhaEscolha(); })(desenhaCriar);
   if (AR.visual && AR.visual.modelo && AR.visual.modelo !== 'classico') kkVeste(AR.visual.modelo);
   window.__kk = { veste: kkVeste, H: KKH };
+  // ===================== MONSTROS 3D REALISTAS (gerados no Hunyuan3D, simplificados pra rodar no celular) =====================
+  // o modelo entra no lugar do boneco do bicho; as patas andam por um truque no shader (as partes perto do chão balançam em diagonal)
+  const M3D = { lobo: { url: 'modelos/monstros/predador.glb', alt: 1.2, quad: 1 }, goblin: { url: 'modelos/monstros/alien.glb', alt: 1.3 }, esqueleto: { url: 'modelos/monstros/esqueleto.glb', alt: 2.0 }, troll: { url: 'modelos/monstros/rocha.glb', alt: 2.6, quad: 1 }, cogumelo: { url: 'modelos/monstros/ciclope.glb', alt: 2.2 }, espectro: { url: 'modelos/monstros/espirito.glb', alt: 2.3 }, gosma: { url: 'modelos/monstros/mimico.glb', alt: 1.3, quad: 1 } }; // os que ainda não existem continuam no visual low poly const M3DC = {};
+  function m3dVeste(e) { const cfg = M3D[e.tipo]; if (!cfg || e.m3d || !kkLoader) return; e.m3d = 'carregando';
+    (M3DC[e.tipo] || (M3DC[e.tipo] = kkCarrega(cfg.url))).then(g => { if (!e.g.parent) return;
+      const o = g.scene.clone(true); const bb = new T3.Box3().setFromObject(g.scene), S = cfg.alt / Math.max(0.01, bb.max.y - bb.min.y); o.scale.setScalar(S); o.position.y = -bb.min.y * S;
+      const U = { uFase: { value: Math.random() * 6.28 }, uAmp: { value: 0 }, uChao: { value: bb.min.y }, uTopo: { value: bb.min.y + (bb.max.y - bb.min.y) * 0.5 }, uQuad: { value: cfg.quad ? 1 : 0 } };
+      o.traverse(m => { m.userData.naoBloco = m.userData.mcVest = true; if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
+        const mt = m.material.clone(); mt.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = 'uniform float uFase, uAmp, uChao, uTopo, uQuad;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float pe = clamp((uTopo - position.y) / (uTopo - uChao), 0.0, 1.0); pe *= pe;
+          float d = uQuad > 0.5 ? abs(step(0.0, position.z) - step(0.0, position.x)) : step(0.0, position.x); float ph = uFase + 3.14159 * d;
+          transformed.z += sin(ph) * uAmp * pe; transformed.y += max(0.0, cos(ph)) * uAmp * 0.6 * pe;`); }; mt.customProgramCacheKey = () => 'm3d-anda'; m.material = mt; });
+      e.b.children.forEach(c => c.traverse(m => { if (m.isMesh || m.isSprite) m.visible = false; })); e.b.add(o); e.m3d = o; e.m3dU = U; e.m3dUlt = e.g.position.clone(); e.m3dVel = 0;
+    }).catch(err => { console.warn('monstro 3D', err); e.m3d = 'erro'; }); }
+  let m3dT0 = performance.now();
+  (function m3dLaco(agora) { requestAnimationFrame(m3dLaco); const dt = Math.min(0.1, (agora - m3dT0) / 1000); m3dT0 = agora; if (typeof FERAS === 'undefined') return;
+    FERAS.forEach(e => { if (!M3D[e.tipo]) return; if (!e.m3d) { m3dVeste(e); return; } if (!e.m3dU) return; const p = e.g.position, d = Math.hypot(p.x - e.m3dUlt.x, p.z - e.m3dUlt.z); e.m3dUlt.copy(p);
+      const v = dt > 0 && d < 2 ? d / dt : 0; e.m3dVel += (v - e.m3dVel) * Math.min(1, dt * 8); const anda = e.morto ? 0 : clamp(e.m3dVel / 3, 0, 1.4);
+      e.m3dU.uFase.value += dt * (4 + e.m3dVel * 2.2); e.m3dU.uAmp.value += ((anda > 0.05 ? 0.09 + anda * 0.05 : 0) - e.m3dU.uAmp.value) * Math.min(1, dt * 8); }); })(m3dT0);
 
   cam.position.set(0, 2.6, 9.6); requestAnimationFrame(loop);
   mostrarLugar('Vila de Brumafria');
