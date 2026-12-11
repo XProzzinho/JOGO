@@ -125,6 +125,16 @@
     const tronco = new T.InstancedMesh(G.cil, mat('#5a3f2a'), arv.length), copa = new T.InstancedMesh(G.ico0, mat('#3f7a3a'), arv.length); tronco.castShadow = copa.castShadow = true;
     arv.forEach(([x, z, s], i) => { tronco.setMatrixAt(i, _m4.compose(_v.set(x, 1.2 * s, z), _q.identity(), _s.set(0.18 * s, 2.4 * s, 0.18 * s))); copa.setMatrixAt(i, _m4.compose(_v.set(x, 3.2 * s, z), _q.setFromAxisAngle(_s.set(0, 1, 0), R() * 6), _s.set(1.5 * s, 1.6 * s, 1.5 * s))); copa.setColorAt(i, _c.set(['#3f7a3a', '#4a8a3f', '#356a33'][i % 3])); });
     cidade.add(tronco, copa);
+    // árvores de verdade (Quaternius): cada lugar sorteia um dos 5 modelos; as de bloquinho ficam só até carregar
+    setTimeout(() => carrega('../modelos/quaternius/Arvores.glb').then(g => { const tipos = []; g.scene.updateMatrixWorld(true);
+      g.scene.traverse(o => { if (!o.isMesh) return; let n = o; while (n.parent && !/Tree_\d+$/.test(n.name)) n = n.parent; let t = tipos.find(t => t.nome === n.name); if (!t) tipos.push(t = { nome: n.name, partes: [] });
+        const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); const m = o.material.clone(); m.metalness = 0; m.roughness = 0.9; if (m.transparent) { m.transparent = false; m.alphaTest = 0.2; m.side = T.DoubleSide; } t.partes.push({ geo, m }); });
+      tipos.forEach(t => { const b = new T.Box3(); t.partes.forEach(p => { p.geo.computeBoundingBox(); b.union(p.geo.boundingBox); }); const c = b.getCenter(new T.Vector3()), k = 6 / (b.max.y - b.min.y);
+        t.partes.forEach(p => { p.geo.translate(-c.x, -b.min.y, -c.z); p.geo.scale(k, k, k); }); t.lst = []; });
+      if (!tipos.length) return; const R2 = rng(123); arv.forEach(a => tipos[Math.floor(R2() * tipos.length)].lst.push([a[0], a[1], a[2] * (0.85 + R2() * 0.4), R2() * 6.28]));
+      tipos.forEach(t => { if (!t.lst.length) return; t.partes.forEach(p => { const im = new T.InstancedMesh(p.geo, p.m, t.lst.length); im.castShadow = true; im.receiveShadow = true;
+        t.lst.forEach(([x, z, s, r], i) => im.setMatrixAt(i, _m4.compose(_v.set(x, 0, z), _q.setFromAxisAngle(_s.set(0, 1, 0), r), _s.set(s, s, s)))); im.computeBoundingSphere(); cidade.add(im); }); });
+      cidade.remove(tronco, copa); }).catch(e => console.warn('árvores', e)), 0);
     criaCarros(carros, false); }
   // carros: corpo + cabine (instanciados); alguns andando pelas ruas
   function criaCarros(lista, andando) { const corpo = new T.InstancedMesh(G.caixa, mat('#ffffff'), lista.length), cab = new T.InstancedMesh(G.caixa, mat('#ffffff'), lista.length), R = rng(andando ? 5 : 6);
