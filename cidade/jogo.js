@@ -118,7 +118,7 @@
       if (qx < NB && qz < NB) { const parque = tipoQ(qx, qz) < 0.18, x0 = qx * BL + RUA - MEIO, z0 = qz * BL + RUA - MEIO, L = BL - RUA;
         if (parque) for (let k = 0; k < 9; k++) arv.push([x0 + CAL + 2 + R() * (L - 2 * CAL - 4), z0 + CAL + 2 + R() * (L - 2 * CAL - 4), 0.8 + R() * 0.6]);
         for (let k = 0; k < 4; k++) { const t = 4 + R() * (L - 8); [[x0 + t, z0 + 1.6], [x0 + t, z0 + L - 1.6], [x0 + 1.6, z0 + t], [x0 + L - 1.6, z0 + t]].forEach(([x, z], s) => { if (R() < 0.16) arv.push([x, z, 0.7 + R() * 0.3]); }); }
-        for (let k = 0; k < 3; k++) { const t = 6 + R() * (L - 12), lado = Math.floor(R() * 4); const p = [[x0 + t, z0 - 1.6, Math.PI / 2], [x0 + t, z0 + L + 1.6, Math.PI / 2], [x0 - 1.6, z0 + t, 0], [x0 + L + 1.6, z0 + t, 0]][lado]; carros.push(p); } } }
+        for (let k = 0; k < 3; k++) { const t = 6 + R() * (L - 12), lado = Math.floor(R() * 4); const p = [[x0 + t, z0 - 1.6, Math.PI / 2], [x0 + t, z0 + L + 1.6, -Math.PI / 2], [x0 - 1.6, z0 + t, Math.PI], [x0 + L + 1.6, z0 + t, 0]][lado]; carros.push(p); } } }
     const poste = new T.InstancedMesh(G.cil, mat('#3a3e46'), postes.length), luz = new T.InstancedMesh(G.caixa, new T.MeshBasicMaterial({ color: '#fff3c8' }), postes.length);
     postes.forEach(([x, z], i) => { poste.setMatrixAt(i, _m4.compose(_v.set(x, 3, z), _q.identity(), _s.set(0.09, 6, 0.09))); luz.setMatrixAt(i, _m4.compose(_v.set(x, 6.05, z), _q.identity(), _s.set(0.5, 0.15, 0.5))); });
     cidade.add(poste, luz); LUZES.push(luz);
@@ -133,7 +133,7 @@
     const poe = (i, x, z, ry) => { _q.setFromAxisAngle(_s.set(0, 1, 0), ry); corpo.setMatrixAt(i, _m4.compose(_v.set(x, 0.55, z), _q, _s.set(1.8, 0.75, 4.2))); cab.setMatrixAt(i, _m4.compose(_v.set(x, 1.18, z).add(_s.set(0, 0, -0.2).applyQuaternion(_q)), _q, _s.set(1.6, 0.6, 2.2))); };
     lista.forEach((p, i) => { poe(i, p[0], p[1], p[2]); corpo.setColorAt(i, _c.set(cs[i])); cab.setColorAt(i, _c.set('#2a3440')); }); cidade.add(corpo, cab); return { corpo, cab, poe }; }
   const TRANS = []; const transito = (() => { const R = rng(31), lst = []; for (let k = 0; k < 26; k++) { const eixo = R() < 0.5 ? 'x' : 'z', linha = Math.floor(R() * (NB + 1)), dir = R() < 0.5 ? 1 : -1; const pos = (R() - 0.5) * MEIO * 2;
-      const fixo = linha * BL + RUA / 2 - MEIO + dir * 2.4; TRANS.push({ eixo, fixo, pos, dir, vel: 7 + R() * 5 }); lst.push([0, 0, 0]); } return criaCarros(lst, true); })();
+      const fixo = linha * BL + RUA / 2 - MEIO + (eixo === 'x' ? dir : -dir) * 2.4; /* mão direita (Brasil) */ TRANS.push({ eixo, fixo, pos, dir, vel: 7 + R() * 5 }); lst.push([0, 0, 0]); } return criaCarros(lst, true); })();
 
   // ---------------- PACK DA CIDADE (prédios, carros, semáforos, placas, pessoas) ----------------
   const NCH = 3, CHT = (MEIO * 2 + RUA) / NCH; const chunkDe = (x, z) => clamp(Math.floor((x + MEIO) / CHT), 0, NCH - 1) * NCH + clamp(Math.floor((z + MEIO) / CHT), 0, NCH - 1);
@@ -184,9 +184,9 @@
       pega(MC('Billboard')).then(r => { if (!r) return; const lst = []; lotes.forEach(L => { if (L.h > 14 && L.h < 45 && R() < 0.12) { const s = 7 / r.tam.x; lst.push({ x: L.x, z: L.z, m4: mat4(L.x, L.h - 0.3, L.z, L.mr, s) }); } }); if (lst.length) kitFixo(r.pt, lst); }); }
     // ---- carros ----
     const CN = ['Car-unqqkULtRU', 'SUV', 'Convertible', 'Car', 'Mitsubishi_L200', 'Police_Car', '1994_Nissan_180MX'];
-    const CM = (await Promise.all(CN.map(n => pega(MC(n))))).filter(Boolean);
-    if (CM.length) { CM.forEach(c => { const k = 4.3 / c.tam.z; c.pt.forEach(p => p.geo.scale(k, k, k)); });
-      const R = rng(55), est = {}; carros.forEach((p, i) => { if (R() > 0.45) return; const ci = Math.floor(R() * CM.length); (est[ci] = est[ci] || []).push({ x: p[0], z: p[1], m4: mat4(p[0], 0, p[1], p[2] + (R() < 0.5 ? Math.PI : 0), 1) }); });
+    const CM = (await Promise.all(CN.map(async n => { const r = await pega(MC(n)); if (r) r.nome = n; return r; }))).filter(Boolean);
+    if (CM.length) { CM.forEach((c, ci) => { const k = 4.3 / c.tam.z; c.pt.forEach(p => { p.geo.scale(k, k, k); if (/180MX/.test(c.nome)) p.geo.rotateY(Math.PI); }); });
+      const R = rng(55), est = {}; carros.forEach((p, i) => { if (R() > 0.45) return; const ci = Math.floor(R() * CM.length); const ry = p[2]; CARCOL.push({ x: p[0], z: p[1], ry }); (est[ci] = est[ci] || []).push({ x: p[0], z: p[1], m4: mat4(p[0], 0, p[1], ry, 1) }); });
       Object.entries(est).forEach(([ci, arr]) => kitFixo(CM[ci].pt, arr)); cidade.remove(estac.corpo, estac.cab);
       // carros andando
       const usa = TRANS.map((c, i) => i % CM.length), kits = CM.map((c, ci) => { const n = usa.filter(u => u === ci).length; return n ? kitMovel(c.pt, n) : null; }); const idx = usa.map((ci, i) => usa.slice(0, i).filter(u => u === ci).length);
@@ -211,10 +211,16 @@
       const medo = MON.some(m => m.quebra && !m.morto && Math.hypot(m.g.position.x - p.o.position.x, m.g.position.z - p.o.position.z) < 25); p.t = (p.t + dt * p.v * (medo ? 2.6 : 1)) % (p.L * 4); const s = Math.floor(p.t / p.L), u = p.t % p.L;
       const pos = [[p.x0 + u, p.z0, Math.PI / 2], [p.x0 + p.L, p.z0 + u, 0], [p.x0 + p.L - u, p.z0 + p.L, -Math.PI / 2], [p.x0, p.z0 + p.L - u, Math.PI]][s];
       p.o.position.set(pos[0], 0, pos[1]); p.o.rotation.y = pos[2]; if (perto) p.mix.update(dt * (medo ? 2.4 : 1) * p.v / 1.4); }); }
-  function transitoFrame(dt) { TRANS.forEach((c, i) => { if (!c.parado) c.pos += c.dir * c.vel * dt; if (c.pos > MEIO + 20) c.pos = -MEIO - 10; if (c.pos < -MEIO - 20) c.pos = MEIO + 10;
-      const x = c.eixo === 'x' ? c.pos : c.fixo, z = c.eixo === 'x' ? c.fixo : c.pos; transito.poe(i, x, z, c.eixo === 'x' ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI)); c.x = x; c.z = z; });
+  function naFrente(c, p) { if (c.x == null) return false; const fx = c.eixo === 'x' ? c.dir : 0, fz = c.eixo === 'z' ? c.dir : 0, dx = p.x - c.x, dz = p.z - c.z, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); return f > 0 && f < 7 && l < 1.8; }
+  function transitoFrame(dt) { const q = jog.g.position; TRANS.forEach((c, i) => { const bloq = (!jog.emDG && naFrente(c, q)) || TRANS.some(o => o !== c && o.eixo === c.eixo && o.dir === c.dir && naFrente(c, o)) || MON.some(m => !m.dg && !m.morto && naFrente(c, m.g.position)); if (!c.parado && !bloq) c.pos += c.dir * c.vel * dt; if (c.pos > MEIO + 20) c.pos = -MEIO - 10; if (c.pos < -MEIO - 20) c.pos = MEIO + 10;
+      const x = c.eixo === 'x' ? c.pos : c.fixo, z = c.eixo === 'x' ? c.fixo : c.pos; c.ry = c.eixo === 'x' ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI); transito.poe(i, x, z, c.ry); c.x = x; c.z = z; });
     transito.corpo.instanceMatrix.needsUpdate = transito.cab.instanceMatrix.needsUpdate = true; if (transito.upd) transito.upd(); }
-  function colide(p, r) { for (const b of COL) { if (b.morto) continue; const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1); const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+  const CARCOL = []; // carros estacionados (x, z, ângulo)
+  function colideCarro(p, r, c) { const dx = p.x - c.x, dz = p.z - c.z; if (dx * dx + dz * dz > 12) return; const co = Math.cos(c.ry), si = Math.sin(c.ry); let lx = dx * co - dz * si, lz = dx * si + dz * co; const hx = 0.95, hz = 2.25;
+    const cx = clamp(lx, -hx, hx), cz = clamp(lz, -hz, hz), ex = lx - cx, ez = lz - cz, d = Math.hypot(ex, ez); if (d >= r) return;
+    if (d > 0.0001) { lx = cx + ex / d * r; lz = cz + ez / d * r; } else { const o = [hx - lx, lx + hx, hz - lz, lz + hz], k = o.indexOf(Math.min(...o)); if (k === 0) lx = hx + r; else if (k === 1) lx = -hx - r; else if (k === 2) lz = hz + r; else lz = -hz - r; }
+    p.x = c.x + lx * co + lz * si; p.z = c.z - lx * si + lz * co; }
+  function colide(p, r) { if (transito.upd) { for (const c of CARCOL) colideCarro(p, r, c); for (const c of TRANS) if (c.x != null) colideCarro(p, r, c); } for (const b of COL) { if (b.morto) continue; const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1); const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
       if (d < r) { if (d > 0.0001) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; } else { const e = [p.x - b.x0, b.x1 - p.x, p.z - b.z0, b.z1 - p.z], k = e.indexOf(Math.min(...e)); if (k === 0) p.x = b.x0 - r; else if (k === 1) p.x = b.x1 + r; else if (k === 2) p.z = b.z0 - r; else p.z = b.z1 + r; } } }
     const lim = MEIO + 30; p.x = clamp(p.x, -lim, lim); p.z = clamp(p.z, -lim, lim); }
 
