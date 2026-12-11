@@ -252,10 +252,10 @@
   const RANK_CAC = () => S.rank || '?';
   const rankPortal = r => r === 'SSS' || r === 'SS' ? 'S' : r === 'F' || r === 'E' || r === '?' ? 'D' : r;
   const xpPara = nv => Math.round(80 * Math.pow(nv, 1.45));
-  S.attr = S.attr || { str: 10, agi: 10, int: 10 }; if (S.pontos == null) S.pontos = 5; S.inv = S.inv || { pocao: 3, mana: 2, chave: 1, adaga: 1, manto: 1 }; S.chat = S.chat || [];
+  S.attr = S.attr || { str: 10, agi: 10, int: 10 }; if (S.pontos == null) S.pontos = 5; S.inv = S.inv || { pocao: 3, mana: 2, chave: 1, adaga: 1, manto: 1 }; if (!S.inv.espadaGelo) { S.inv.espadaGelo = 1; S.equip = 'espadaGelo'; } S.chat = S.chat || [];
   const EV = new EventTarget(); const emite = (n, d) => EV.dispatchEvent(new CustomEvent(n, { detail: d }));
   const status = () => { const k = S.rank ? CL(S.rank)[3] : 1, a = S.attr, eqA = S.inv.adaga ? 15 : 0, eqG = S.inv.manto ? 12 : 0;
-    return { hp: Math.round((100 + S.nv * 22) * k), mp: Math.round((60 + S.nv * 6 + (a.int - 10) * 4) * k), atk: (12 + S.nv * 3.2 + (a.str - 10) * 1.5 + eqA) * k, agi: a.agi + eqG }; };
+    const eqW = S.equip && ARMAS[S.equip] ? ARMAS[S.equip].atk : 0; return { hp: Math.round((100 + S.nv * 22) * k), mp: Math.round((60 + S.nv * 6 + (a.int - 10) * 4) * k), atk: (12 + S.nv * 3.2 + (a.str - 10) * 1.5 + eqA + eqW) * k, agi: a.agi + eqG }; };
 
   // ---------------- CAÇADOR (modelo 3D KayKit, com fallback) ----------------
   const jog = { g: grp(scene, 0, 0, 0), ry: 0, hp: 100, mp: 60, atkT: 9, combo: 0, dashT: 0, invT: 0, skillCd: 0, dashCd: 0, morto: false, emDG: false, vel: 0 };
@@ -265,7 +265,7 @@
   function toca(n, f, vel) { const a = ANI.a[n]; if (!a) return; if (ANI.atual === a && !vel) return; if (ANI.atual && ANI.atual !== a) ANI.atual.fadeOut(f == null ? 0.18 : f); a.reset().setEffectiveTimeScale(vel || 1).setEffectiveWeight(1).fadeIn(f == null ? 0.18 : f).play(); ANI.atual = a; }
   const base = { g: grp(jog.g) }; P(base.g, 'cil', '#20242c', 0, 0.85, 0, 0.3, 1.1, 0.3); P(base.g, 'ico', '#f0c8a0', 0, 1.6, 0, 0.22, 0.24, 0.22); // boneco reserva enquanto carrega
   const NOMES_Q = { Idle: 'Idle_A', Walk: 'Walking_A', Run: 'Running_A', Sword_Slash: 'Throw', HitRecieve: 'Hit_A', Death: 'Death_A', Interact: 'Use_Item', Roll: 'Roll' };
-  let MXR = [Math.PI / 2, 0, 0], HX = { arm: 1.15, lz: 1, ante: 0.35 };
+  let MXR = [Math.PI / 2, 0, 0], HX = { arm: 1.15, lz: 1, ante: 0.35, ombro: 0.3, cotovelo: 1.0 };
   const _hq = new T.Quaternion(), _he = new T.Euler(); const poseH = (b, x, y, z) => { if (b) b.quaternion.copy(b.userData.rest).multiply(_hq.setFromEuler(_he.set(x, y, z))); };
   function animaHeroi(dt) { const o = jog.mixamo; if (!o) return; const v = jog.vel || 0, w = clamp(v / 3, 0, 1), run = clamp((v - 3.5) / 4, 0, 1); jog.fase = (jog.fase || 0) + dt * (v > 0.3 ? 2.2 + v * 1.35 : 1.4); const f = jog.fase;
     if (jog.clipT > 0) { jog.clipT -= dt; if (jog.clipT <= 0 && ANI.a.Equipar) { ANI.a.Equipar.stop(); ANI.atual = null; } return; } // animação do arquivo (sacar a arma) tocando
@@ -281,7 +281,20 @@
     poseH(o.LeftArm, HX.arm * (1 - (c === 2 ? at * 0.6 : 0)), 0, HX.lz * (sw + (c === 2 ? at * 1.2 : 0)));
     poseH(o.LeftForeArm, 0, 0, HX.ante + 0.5 * run);
     if (at > 0) { const cima = c !== 2; poseH(o.RightArm, HX.arm * (cima ? 1 - at * 1.9 : 0.4), 0, -HX.lz * (cima ? at * 0.6 : at * 1.4)); poseH(o.RightForeArm, 0, 0, -HX.ante * (cima ? 1 + at : 0.3)); }
+    else if (jog.armaG) { poseH(o.RightArm, HX.arm * 0.92, 0, -HX.lz * (sw * 0.35 + HX.ombro)); poseH(o.RightForeArm, 0, 0, -HX.cotovelo); }
     else { poseH(o.RightArm, HX.arm, 0, -HX.lz * sw); poseH(o.RightForeArm, 0, 0, -(HX.ante + 0.5 * run)); } }
+  // ---------- ARMAS EQUIPÁVEIS (empunhadas pelo cabo na mão direita) ----------
+  const ARMAS = { espadaGelo: { arq: '../modelos/armas/EspadaGelo.glb', nome: 'Espada de Gelo', atk: 60, comp: 1.2, cabo: -0.85, ponta: 3.18, base: -1.41, cor: '#9ae8ff' } };
+  const ESP = { rot: [0, 0, 0], pos: [0, 0.085, 0.025], incl: 0.25 }; const ARMA_GLB = {};
+  async function equipaArma(id) { if (jog.armaG) { jog.armaG.parent && jog.armaG.parent.remove(jog.armaG); jog.armaG = null; } (jog.adagas || []).forEach(d => { d.visible = !id; }); S.equip = id || null; salva(); if (!id || !jog.mixamo) return;
+    const A = ARMAS[id]; if (!ARMA_GLB[id]) ARMA_GLB[id] = (await carrega(A.arq)).scene; const mao = jog.modelo.getObjectByName('mixamorigRightHand'); if (!mao) return;
+    jog.modelo.updateMatrixWorld(true); const ws = new T.Vector3(); mao.getWorldScale(ws); const g = new T.Group(); g.scale.setScalar(1 / ws.x); mao.add(g);
+    const piv = new T.Group(); g.add(piv); const e = ARMA_GLB[id].clone(true), k = A.comp / (A.ponta - A.base); e.scale.setScalar(k); e.position.y = -A.cabo * k; e.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); piv.add(e);
+    // empunhadura: a lâmina sai do lado do polegar, apontando pra frente do corpo (um pouco pra baixo), com o cabo no meio do punho
+    jog.armaG = g; jog.armaPiv = piv; jog.armaQ = new T.Quaternion(); await new Promise(r => setTimeout(r, 120)); jog.modelo.updateMatrixWorld(true);
+    const qh = new T.Quaternion(); mao.getWorldQuaternion(qh); const fw = new T.Vector3(0, ESP.incl, 1).normalize().applyQuaternion(jog.g.quaternion).applyQuaternion(qh.invert());
+    jog.armaQ = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), fw.normalize()); jog.armaG = g; jog.armaPiv = piv; posArma(); }
+  function posArma() { const g = jog.armaG; if (!g) return; g.position.set(ESP.pos[0], ESP.pos[1], ESP.pos[2]).multiplyScalar(g.scale.x); jog.armaPiv.quaternion.copy(jog.armaQ).multiply(new T.Quaternion().setFromEuler(new T.Euler(ESP.rot[0], ESP.rot[1], ESP.rot[2]))); }
   async function carregaCacador() { try { let g, quat = false, mx = false;
       try { g = await carrega('../modelos/heroi/Heroi.glb'); mx = true; ANIMS = g.animations.filter(c => c.duration > 0.1).map(c => { c.name = 'Equipar'; c.tracks = c.tracks.filter(t => !/Hips\.position/.test(t.name)); return c; }); }
       catch (e0) { try { g = await carrega('../modelos/quaternius/Adventurer.glb'); quat = true; ANIMS = g.animations.map(c => { const n = c.name.split('|').pop(); c.name = NOMES_Q[n] || n; return c; }); }
@@ -295,6 +308,7 @@
       // duas adagas (a marca do caçador)
       (mx ? [['mixamorigRightHand', 1], ['mixamorigLeftHand', -1]] : quat ? [['WristR', 1]] : [['handslotr', 1], ['handslotl', -1]]).forEach(([n, s]) => { const osso = o.getObjectByName(n); if (!osso) return; const d = grp(osso); o.updateMatrixWorld(true); const ws = new T.Vector3(); osso.getWorldScale(ws); d.scale.setScalar(1 / ws.x);
         P(d, 'caixa', '#1a1a22', 0, 0.06, 0, 0.05, 0.14, 0.05); P(d, 'caixa', '#3a2a5a', 0, 0.14, 0, 0.14, 0.03, 0.05); if (quat) { d.rotation.set(Math.PI / 2, 0, 0); d.position.set(0, 0.07 / ws.x, 0.02 / ws.x); d.scale.multiplyScalar(1.6); } if (mx) { d.position.set(0, 0.09 / ws.x, 0.03 / ws.x); d.rotation.set(s * MXR[0], MXR[1], MXR[2]); jog.adagas = (jog.adagas || []).concat(d); } const l = P(d, 'cone', '#c8d2e8', 0, 0.36, 0, 0.04, 0.42, 0.012); P(d, 'cone', '#8a6aff', 0, 0.36, 0, 0.012, 0.4, 0.004, 0, 0, 0, true); });
+      if (mx && S.equip) equipaArma(S.equip);
       // segue os modelos dos monstros
     } catch (e) { console.warn('caçador', e); } }
 
@@ -463,7 +477,7 @@
   function mira() { const p = jog.g.position; let best = null, bd = 6; MON.forEach(m => { if (m.morto || m.sombra || m.dg !== jog.emDG) return; const d = Math.hypot(m.g.position.x - p.x, m.g.position.z - p.z); if (d < bd) { bd = d; best = m; } }); if (best) jog.ry = Math.atan2(best.g.position.x - p.x, best.g.position.z - p.z); else for (const f of GANCHOS.mira) { const q = f(p, 6); if (q) { jog.ry = Math.atan2(q.x - p.x, q.z - p.z); break; } } }
   function atacar() { if (jog.morto || jog.atkT < 0.28) return; mira(); jog.combo = jog.atkT < 0.8 ? (jog.combo % 3) + 1 : 1; jog.atkT = 0; const st = status(), p = jog.g.position;
     const a = ANI.a.Throw; if (a) { if (ANI.atual) ANI.atual.fadeOut(0.05); a.reset().setEffectiveTimeScale(ANIMS.some(c => c.name === 'Roll') ? 1.8 : 2.2).fadeIn(0.04).play(); ANI.atual = a; }
-    corte(p.x + Math.sin(jog.ry) * 1.1, p.y + 1.1 + (jog.combo === 2 ? 0.2 : 0), p.z + Math.cos(jog.ry) * 1.1, jog.ry, jog.combo === 3 ? '#b46aff' : '#8ad8ff', jog.combo === 3 ? 2.2 : 1.6);
+    corte(p.x + Math.sin(jog.ry) * 1.1, p.y + 1.1 + (jog.combo === 2 ? 0.2 : 0), p.z + Math.cos(jog.ry) * 1.1, jog.ry, jog.combo === 3 ? '#b46aff' : (S.equip && ARMAS[S.equip] ? ARMAS[S.equip].cor : '#8ad8ff'), jog.combo === 3 ? 2.2 : 1.6);
     alvosNaFrente(jog.combo === 3 ? 3.2 : 2.6, 1.1).forEach(m => { const cr = Math.random() < 0.15 + (st.agi - 10) * 0.002; danoMonstro(m, st.atk * (jog.combo === 3 ? 1.8 : 1) * (cr ? 2 : 1), cr); }); if (!jog.emDG) GANCHOS.ataque.forEach(f => f(p, jog.ry, jog.combo === 3 ? 3.2 : 2.6, 1.1, st.atk * (jog.combo === 3 ? 1.8 : 1))); bip(500 + jog.combo * 120); }
   function dash() { if (jog.morto || jog.dashCd > 0) return; jog.dashCd = 1.2; jog.dashT = 0.2; jog.invT = 0.35; const p = jog.g.position; particulas(p.x, p.y + 1, p.z, '#58c8ff', 10, 2, 0.4); const r = ANI.a.Roll; if (r) { if (ANI.atual) ANI.atual.fadeOut(0.05); r.reset().setEffectiveTimeScale(2.2).fadeIn(0.05).play(); ANI.atual = r; jog.atkT = 0; } }
   function habilidade() { if (jog.morto || jog.skillCd > 0 || jog.mp < 20) { if (jog.mp < 20) sistema('Mana insuficiente.', false); return; } jog.mp -= 20; jog.skillCd = 5; const p = jog.g.position, st = status(); onda(p.x, p.z, '#b46aff', 8); for (let i = 0; i < 4; i++) setTimeout(() => corte(p.x, p.y + 1, p.z, jog.ry + i * 1.6, '#b46aff', 3.2), i * 70);
@@ -709,6 +723,6 @@
       setTimeout(() => sistema('Um portal de <b>Classe D</b> perto de você vai quebrar em <b>1 minuto</b>!', true), 6000); }
     for (let i = 0; i < Math.min(6, S.sombras || 0); i++) { const s = criaMonstro(['goblin', 'lobo', 'orc'][i % 3], 'D', p0.x - 2 - i, p0.z - 2, { sombra: true }); s.hp = 999; s.vel = 5; }
     $('carregando').style.display = 'none'; requestAnimationFrame(loop); }
-  window.__jogo = { HX, MXR, GANCHOS, carrega, colide, danoJogador, numero, particulas, corte, onda, scene, cam, MEIO, BL, RUA, NB, CAL, get emSala() { return !!jog.emSala; }, EV, ganhaXp, sistema, salva, status, xpPara, CL, CLASSES, RANKS, fmt, bip, guia(x, z) { alvoGuia = { fixo: true, d: { x, z } }; }, guiaObj(d) { alvoGuia = { fixo: true, d }; }, S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
+  window.__jogo = { ARMAS, ESP, equipaArma, posArma, HX, MXR, GANCHOS, carrega, colide, danoJogador, numero, particulas, corte, onda, scene, cam, MEIO, BL, RUA, NB, CAL, get emSala() { return !!jog.emSala; }, EV, ganhaXp, sistema, salva, status, xpPara, CL, CLASSES, RANKS, fmt, bip, guia(x, z) { alvoGuia = { fixo: true, d: { x, z } }; }, guiaObj(d) { alvoGuia = { fixo: true, d }; }, S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
   carregaCacador().finally(comeca);
 })();
