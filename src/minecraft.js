@@ -108,34 +108,72 @@
       cvs.forEach(c => { const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.magFilter = t.minFilter = T3.NearestFilter; t.generateMipmaps = false; mats.push(new T3.MeshToonMaterial({ map: t, gradientMap: GRAD })); });
       return { cvs, mats, redesenha(e, p, o, c) { desenhaCab(cvs, e, p, o, c); mats.forEach(m => { m.map.needsUpdate = true; }); } }; }
     const comPano = new Set(); function pano(m) { if (!m || comPano.has(m)) return m; comPano.add(m); if (!m.map) { m.map = MCT.pano; m.needsUpdate = true; } return m; }
+    // ---------- PERSONAGEM LOW POLY (estilo da imagem: facetas, cores lisas, cabelo em pontas, ombreiras e punhos) ----------
+    // geometria facetada: cada vértice ganha um empurrãozinho fixo e as faces ficam retas (flat shading)
+    function lpGeo(g, jit, seed, molda) { const R = rng(seed || 5), p = g.attributes.position, mapa = new Map();
+      for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (molda) [x, y, z] = molda(x, y, z); const k = x.toFixed(3) + ',' + y.toFixed(3) + ',' + z.toFixed(3); if (!mapa.has(k)) mapa.set(k, [(R() - 0.5) * jit, (R() - 0.5) * jit, (R() - 0.5) * jit]); const d = mapa.get(k); p.setXYZ(i, x + d[0], y + d[1], z + d[2]); }
+      const n = g.index ? g.toNonIndexed() : g; n.computeVertexNormals(); n.computeBoundingSphere(); return n; }
+    const LP = {
+      caixa: lpGeo(new T3.BoxGeometry(1, 1, 1, 2, 2, 2), 0.09, 31),
+      membro: lpGeo(new T3.CylinderGeometry(0.5, 0.4, 1, 6, 2), 0.07, 32),
+      tronco: lpGeo(new T3.CylinderGeometry(0.5, 0.36, 1, 7, 2), 0.05, 33),
+      ombro: lpGeo(new T3.DodecahedronGeometry(0.5, 0), 0.08, 34, (x, y, z) => [x, y < -0.15 ? -0.15 : y, z]),
+      cabeca: lpGeo(new T3.BoxGeometry(1, 1, 1, 2, 3, 2), 0.05, 35, (x, y, z) => { const k = y < -0.1 ? 0.74 : y < 0.2 ? 0.96 : 0.9; return [x * k, y, z * (y < -0.1 && z > 0 ? 0.9 : 1)]; }),
+      cabelo: lpGeo(new T3.DodecahedronGeometry(0.5, 0), 0.06, 36),
+      ponta: lpGeo(new T3.ConeGeometry(0.5, 1, 4), 0.04, 37),
+      bota: lpGeo(new T3.BoxGeometry(1, 1, 1, 2, 1, 2), 0.06, 38, (x, y, z) => [x, y > 0 && z > 0.1 ? y - 0.35 : y, z]),
+      anel: lpGeo(new T3.CylinderGeometry(0.5, 0.5, 1, 7, 1), 0.04, 39) };
+    const LPM = {}; function lpMat(hex) { return LPM[hex] || (LPM[hex] = new T3.MeshLambertMaterial({ color: hex, flatShading: true })); }
     function mcChar(ch) { const P = ch.userData && ch.userData.P; if (!P || P.mc) return; P.mc = true; const o = P.o, eh = typeof heroi !== 'undefined' && ch === heroi;
-      const mat = hex => pano(eh && HMAT[hex] ? HMAT[hex] : tm(hex));
-      // o corpo de anime fica numa camada que a câmera e as sombras não enxergam
-      (P.base || []).forEach(m => m.layers.set(31));
-      const pele = mat(o.skin), roupa = mat(o.top), roupa2 = mat(o.top2 || o.top), calca = mat(o.pants), sapato = mat(o.shoe || '#3a2a1a');
-      const B = (p, mt, x, y, z, w, h, d) => { const m = new T3.Mesh(BOX, mt); m.position.set(x, y, z); m.scale.set(w, h, d); m.castShadow = true; m.receiveShadow = true; m.userData.naoBloco = true; m.userData.mcVest = true; p.add(m); return m; };
-      o.hipK = 0.77;
-      ['L', 'R'].forEach((s, i) => { const sx = i ? 1 : -1, th = P['th' + s], kn = P['kn' + s]; th.position.x = 0.11 * sx;
-        B(th, calca, 0, -0.215, 0, 0.22, 0.44, 0.22); B(kn, calca, 0, -0.17, 0, 0.22, 0.34, 0.22); B(kn, sapato, 0, -0.38, 0, 0.226, 0.1, 0.226); });
-      B(P.spine, roupa, 0, 0.33, 0, 0.44, 0.66, 0.22); B(P.spine, roupa2, 0, 0.04, 0, 0.446, 0.08, 0.226);
-      ['L', 'R'].forEach((s, i) => { const sx = i ? 1 : -1, sh = P['sh' + s], el = P['el' + s]; sh.position.set(0.33 * sx, 0.6, 0); el.position.y = -0.27;
-        B(sh, roupa, 0, -0.105, 0, 0.22, 0.33, 0.22); B(el, roupa, 0, -0.1, 0, 0.22, 0.2, 0.22); B(el, pele, 0, -0.265, 0, 0.215, 0.13, 0.215); });
-      P.head.parent.position.y = 0.6; P.head.scale.setScalar(1.6);
-      const est = ESTILO[o.hairStyle || 'leo'] || 'curto', cabC = o.hairC || '#1c1a28';
-      P.mcCab = cabecaMats(est, o.skin, o.iris || '#5a3a1e', cabC);
-      const cab = new T3.Mesh(BOX, P.mcCab.mats); cab.position.set(0, 0.13, 0); cab.scale.setScalar(0.28); cab.castShadow = true; cab.userData.naoBloco = true; cab.userData.mcVest = true; P.head.add(cab); P.mcCabeca = cab;
-      // cabelo que sai da cabeça (comprido, rabo, moicano, tranças)
-      const cm = mat(cabC); P.mcCabelo = {};
-      P.mcCabelo.longo = [B(P.head, cm, 0, 0.02, -0.15, 0.285, 0.3, 0.025)]; P.mcCabelo.trancas = [B(P.head, cm, -0.16, 0.04, -0.04, 0.05, 0.16, 0.06), B(P.head, cm, 0.16, 0.04, -0.04, 0.05, 0.16, 0.06)];
-      P.mcCabelo.rabo = [B(P.head, cm, 0, 0.07, -0.165, 0.08, 0.2, 0.05)]; P.mcCabelo.moicano = [B(P.head, cm, 0, 0.295, -0.01, 0.06, 0.04, 0.26)];
-      Object.keys(P.mcCabelo).forEach(k => P.mcCabelo[k].forEach(m => { m.visible = k === est; }));
-      // o que já estava pendurado no boneco (chapéu, armadura...) também vira bloco — menos no herói (armas e roupas especiais)
-      if (!eh) ch.traverse(m => { if (m.isMesh && !(P.base || []).includes(m)) { cubifica(m); veste(m, true); } }); }
-    // herói: o rosto e o cabelo seguem a aparência escolhida
-    function mcHeroi() { if (typeof heroi === 'undefined' || !heroi.userData.P.mcCab) return; const P = heroi.userData.P, V = AR.visual || {}; const est = ESTILO[V.cabelo || 'espetado'] || 'espetado';
-      P.mcCab.redesenha(est, V.pele || '#f2b48e', V.olhos || '#6a3e1e', V.corCab || '#1c1a28');
+      // herói: materiais próprios (a cor segue a aparência escolhida); os outros dividem por cor
+      const M = eh ? (P.lpMats = { pele: new T3.MeshLambertMaterial({ color: o.skin, flatShading: true }), roupa: new T3.MeshLambertMaterial({ color: o.top, flatShading: true }), roupa2: new T3.MeshLambertMaterial({ color: o.top2 || o.top, flatShading: true }), calca: new T3.MeshLambertMaterial({ color: o.pants, flatShading: true }), cab: new T3.MeshLambertMaterial({ color: o.hairC || '#1c1a28', flatShading: true }), olho: new T3.MeshLambertMaterial({ color: o.iris || '#5a3a1e', flatShading: true }) })
+        : { pele: lpMat(o.skin), roupa: lpMat(o.top), roupa2: lpMat(o.top2 || o.top), calca: lpMat(o.pants), cab: lpMat(o.hairC || '#1c1a28'), olho: lpMat(o.iris || '#5a3a1e') };
+      M.sapato = lpMat(o.shoe || '#3a2a1a'); M.couro = lpMat('#5a3a22'); M.ouro = lpMat('#e0b040'); M.branco = lpMat('#f4f1ea'); M.escuro = lpMat('#1d1820'); M.boca = lpMat(shade(o.skin, 0.62)); M.nariz = lpMat(shade(o.skin, 0.9));
+      (P.base || []).forEach(m => m.layers.set(31)); // o corpo antigo some (a câmera e as sombras não enxergam)
+      const L = (p, geo, mt, x, y, z, w, h, d, rx, ry, rz) => { const m = new T3.Mesh(geo, mt); m.position.set(x, y, z); m.scale.set(w, h, d); if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0); m.castShadow = true; m.receiveShadow = true; m.userData.naoBloco = m.userData.mcVest = true; p.add(m); return m; };
+      o.hipK = 0.9;
+      // pelve e pernas
+      L(P.hips, LP.caixa, M.calca, 0, -0.03, 0, 0.42, 0.22, 0.28);
+      ['L', 'R'].forEach((s, i) => { const sx = i ? 1 : -1, th = P['th' + s], kn = P['kn' + s]; th.position.x = 0.115 * sx;
+        L(th, LP.membro, M.calca, 0, -0.21, 0, 0.21, 0.44, 0.21); L(kn, LP.caixa, M.calca, 0, 0.0, 0.035, 0.12, 0.1, 0.06);
+        L(kn, LP.membro, M.calca, 0, -0.15, 0, 0.17, 0.3, 0.17); L(kn, LP.anel, M.sapato, 0, -0.29, 0, 0.19, 0.09, 0.2); L(kn, LP.bota, M.sapato, 0, -0.37, 0.04, 0.18, 0.12, 0.28); });
+      // tronco: peito largo afinando na cintura, gola, cinto com fivela
+      L(P.spine, LP.tronco, M.roupa, 0, 0.33, 0, 0.6, 0.6, 0.36); L(P.spine, LP.caixa, M.roupa2, 0, 0.42, 0.11, 0.4, 0.28, 0.14);
+      L(P.spine, LP.anel, M.roupa2, 0, 0.6, 0, 0.24, 0.06, 0.2); L(P.spine, LP.anel, M.couro, 0, 0.07, 0, 0.46, 0.09, 0.32); L(P.spine, LP.caixa, M.ouro, 0, 0.07, 0.16, 0.08, 0.07, 0.03);
+      // braços: ombreira, braço, braçadeira e punho fechado
+      ['L', 'R'].forEach((s, i) => { const sx = i ? 1 : -1, dentro = -sx, sh = P['sh' + s], el = P['el' + s]; sh.position.set(0.33 * sx, 0.53, 0);
+        L(sh, LP.ombro, M.roupa2, 0.03 * sx, 0.03, 0, 0.3, 0.2, 0.3, 0, 0, -0.25 * sx); L(sh, LP.membro, M.roupa, 0, -0.15, 0, 0.165, 0.3, 0.165);
+        L(el, LP.membro, M.pele, 0, -0.12, 0, 0.14, 0.24, 0.14); L(el, LP.anel, M.roupa2, 0, -0.16, 0, 0.165, 0.13, 0.165);
+        const mao = grp(el, 0, -0.255, 0), fecha = eh && s === 'R'; mao.scale.setScalar(1.2);
+        L(mao, LP.caixa, M.pele, 0, -0.045, 0, 0.075, 0.095, 0.1);
+        [0.036, 0.012, -0.012, -0.035].forEach((z, j) => { if (fecha) L(mao, LP.caixa, M.pele, dentro * 0.024, -0.1, z, 0.075, 0.04, 0.024, 0, 0, dentro * 0.55);
+          else L(mao, LP.caixa, M.pele, dentro * 0.012, -0.115 + (j === 3 ? 0.012 : 0), z, 0.032, j === 1 ? 0.075 : 0.066, 0.024, 0, 0, dentro * 0.3); });
+        L(mao, LP.caixa, M.pele, dentro * 0.03, -0.05, 0.056, 0.03, 0.065, 0.032, -0.45, 0, dentro * (fecha ? 0.9 : 0.45)); });
+      // pescoço e cabeça angulosa (queixo quadrado)
+      P.head.parent.position.y = 0.6; P.head.scale.setScalar(1.25); L(P.head.parent, LP.anel, M.pele, 0, 0.04, 0, 0.1, 0.1, 0.1);
+      const H = P.head; L(H, LP.cabeca, M.pele, 0, 0.12, 0.005, 0.25, 0.29, 0.26);
+      [-1, 1].forEach(sd => { L(H, LP.caixa, M.branco, sd * 0.055, 0.15, 0.128, 0.05, 0.026, 0.01); L(H, LP.caixa, M.olho, sd * 0.05, 0.15, 0.133, 0.024, 0.026, 0.01); L(H, LP.caixa, M.escuro, sd * 0.048, 0.15, 0.137, 0.01, 0.012, 0.006);
+        L(H, LP.caixa, M.cab, sd * 0.055, 0.185, 0.128, 0.07, 0.016, 0.02, 0, 0, sd * -0.2); L(H, LP.caixa, M.pele, sd * 0.128, 0.13, -0.005, 0.03, 0.06, 0.045); });
+      L(H, LP.ponta, M.nariz, 0, 0.11, 0.135, 0.04, 0.06, 0.03, 0.35, Math.PI / 4, 0); L(H, LP.caixa, M.boca, 0, 0.05, 0.128, 0.07, 0.014, 0.01);
+      // cabelo low poly em pontas (o estilo segue o personagem)
+      const est = ESTILO[o.hairStyle || 'leo'] || 'curto'; P.lpCab = {};
+      const base = () => L(H, LP.cabelo, M.cab, 0, 0.235, -0.025, 0.34, 0.2, 0.35);
+      const pontas = (n, alt) => { const r = []; for (let k = 0; k < n; k++) { const a = -0.9 + k * (1.8 / (n - 1)); r.push(L(H, LP.ponta, M.cab, Math.sin(a) * 0.1, 0.29, 0.07 + Math.cos(a) * 0.05, 0.11, alt, 0.1, 1.0, 0, -Math.sin(a) * 0.7)); } return r; };
+      P.lpCab.espetado = [base(), ...pontas(5, 0.15), L(H, LP.ponta, M.cab, 0, 0.33, -0.04, 0.16, 0.17, 0.15, -0.6, 0, 0), L(H, LP.ponta, M.cab, 0, 0.27, -0.15, 0.15, 0.15, 0.13, -1.9, 0, 0)];
+      P.lpCab.curto = [base(), ...pontas(4, 0.07)];
+      P.lpCab.longo = [base(), ...pontas(4, 0.07), L(H, LP.caixa, M.cab, 0, 0.07, -0.13, 0.29, 0.32, 0.07), L(H, LP.caixa, M.cab, -0.13, 0.08, -0.03, 0.05, 0.24, 0.17), L(H, LP.caixa, M.cab, 0.13, 0.08, -0.03, 0.05, 0.24, 0.17)];
+      P.lpCab.rabo = [base(), ...pontas(4, 0.07), L(H, LP.ponta, M.cab, 0, 0.1, -0.2, 0.08, 0.26, 0.08, 2.7, 0, 0)];
+      P.lpCab.trancas = [base(), ...pontas(4, 0.07), L(H, LP.membro, M.cab, -0.15, 0.05, -0.03, 0.06, 0.22, 0.06), L(H, LP.membro, M.cab, 0.15, 0.05, -0.03, 0.06, 0.22, 0.06)];
+      P.lpCab.moicano = [0, 1, 2, 3].map(k => L(H, LP.ponta, M.cab, 0, 0.29, 0.09 - k * 0.07, 0.05, 0.13, 0.08, -0.3, 0, 0));
+      P.lpCab.careca = [];
+      Object.keys(P.lpCab).forEach(k => P.lpCab[k].forEach(m => { m.visible = k === est; }));
+      // o que já estava pendurado no boneco (chapéu, armadura...) vira facetado também — menos no herói (armas e roupas especiais)
+      if (!eh) ch.traverse(m => { if (m.isMesh && !(P.base || []).includes(m) && !m.userData.mcVest && m.material && m.material.color && !m.material.isMeshBasicMaterial && !m.isInstancedMesh) { m.material = lpMat('#' + m.material.color.getHexString()); m.userData.mcVest = true; } }); }
+    // herói: cores, olhos e cabelo seguem a aparência escolhida
+    function mcHeroi() { if (typeof heroi === 'undefined' || !heroi.userData.P.lpMats) return; const P = heroi.userData.P, V = AR.visual || {}, M = P.lpMats;
+      try { M.pele.color.copy(MH.pele.color); M.roupa.color.copy(MH.top.color); M.roupa2.color.copy(MH.top2.color); M.calca.color.copy(MH.calca.color); M.cab.color.copy(MH.cab.color); M.olho.color.copy(MH.olho.color); } catch (e) {}
       try { cabOrig.forEach(m => m.layers.set(31)); Object.values(CABG).forEach(g => g.traverse(m => m.layers.set(31))); } catch (e) {}
-      Object.keys(P.mcCabelo).forEach(k => P.mcCabelo[k].forEach(m => { m.visible = k === est; })); }
+      const est = ESTILO[V.cabelo || 'espetado'] || 'espetado'; Object.keys(P.lpCab).forEach(k => P.lpCab[k].forEach(m => { m.visible = k === est; })); }
     // ---------- passada no mundo ----------
     const ehChar = new Set(); CHARS.forEach(c => ehChar.add(c));
     function ehFera(g) { return typeof FERAS !== 'undefined' && FERAS.some(e => e.g === g); }
@@ -147,7 +185,6 @@
     mcHeroi();
     // o que nasce depois (bichos, gente online, salas novas) também vira bloco
     makeChar = (orig => function (o) { const g = orig(o); ehChar.add(g); try { mcChar(g); } catch (e) { console.warn('mc', e); } return g; })(makeChar);
-    pose = (orig => function (c, t, o) { orig(c, t, o); const P = c.userData.P; if (P && P.mc && o && (o.walk || o.run) && !o.legs) { P.knL.rotation.x = 0; P.knR.rotation.x = 0; P.ftL.rotation.x = 0; P.ftR.rotation.x = 0; } })(pose);
     aplicaVisual = (orig => function (cls) { orig(cls); mcHeroi(); })(aplicaVisual);
     setInterval(() => { world.children.forEach(c => { if (c.userData.mcOk) return; c.userData.mcOk = true; if (ehChar.has(c)) mcChar(c); else if (c.isMesh || c.isGroup) cena(c, ehFera(c)); }); }, 700);
 
