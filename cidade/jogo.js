@@ -265,16 +265,36 @@
   function toca(n, f, vel) { const a = ANI.a[n]; if (!a) return; if (ANI.atual === a && !vel) return; if (ANI.atual && ANI.atual !== a) ANI.atual.fadeOut(f == null ? 0.18 : f); a.reset().setEffectiveTimeScale(vel || 1).setEffectiveWeight(1).fadeIn(f == null ? 0.18 : f).play(); ANI.atual = a; }
   const base = { g: grp(jog.g) }; P(base.g, 'cil', '#20242c', 0, 0.85, 0, 0.3, 1.1, 0.3); P(base.g, 'ico', '#f0c8a0', 0, 1.6, 0, 0.22, 0.24, 0.22); // boneco reserva enquanto carrega
   const NOMES_Q = { Idle: 'Idle_A', Walk: 'Walking_A', Run: 'Running_A', Sword_Slash: 'Throw', HitRecieve: 'Hit_A', Death: 'Death_A', Interact: 'Use_Item', Roll: 'Roll' };
-  async function carregaCacador() { try { let g, quat = false;
-      try { g = await carrega('../modelos/quaternius/Adventurer.glb'); quat = true; ANIMS = g.animations.map(c => { const n = c.name.split('|').pop(); c.name = NOMES_Q[n] || n; return c; }); }
-      catch (e) { const r = await Promise.all([carrega('../modelos/kaykit/Rogue_Hooded.glb'), carrega('../modelos/kaykit/animacoes/Rig_Medium_MovementBasic.glb'), carrega('../modelos/kaykit/animacoes/Rig_Medium_General.glb')]); g = r[0]; ANIMS = [...r[1].animations, ...r[2].animations]; }
-      const o = g.scene; const b = new T.Box3().setFromObject(o); const S1 = quat ? 1.05 : 1.8 / (b.max.y - b.min.y); o.scale.setScalar(S1);
-      o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; if (m.material && !quat) { m.material = m.material.clone(); m.material.color.multiplyScalar(0.55); } } });
-      jog.g.add(o); jog.g.remove(base.g); jog.modelo = o; ANI.mix = new T.AnimationMixer(o); ANIMS.forEach(c => { ANI.a[c.name] = ANI.mix.clipAction(c); }); ['Throw', 'Hit_A', 'Use_Item', 'Roll'].forEach(n => { const a = ANI.a[n]; if (a) { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; } }); if (ANI.a.Death_A) { ANI.a.Death_A.setLoop(T.LoopOnce, 1); ANI.a.Death_A.clampWhenFinished = true; }
+  let MXR = [Math.PI / 2, 0, 0], HX = { arm: 1.15, lz: 1, ante: 0.35 };
+  const _hq = new T.Quaternion(), _he = new T.Euler(); const poseH = (b, x, y, z) => { if (b) b.quaternion.copy(b.userData.rest).multiply(_hq.setFromEuler(_he.set(x, y, z))); };
+  function animaHeroi(dt) { const o = jog.mixamo; if (!o) return; const v = jog.vel || 0, w = clamp(v / 3, 0, 1), run = clamp((v - 3.5) / 4, 0, 1); jog.fase = (jog.fase || 0) + dt * (v > 0.3 ? 2.2 + v * 1.35 : 1.4); const f = jog.fase;
+    if (jog.clipT > 0) { jog.clipT -= dt; if (jog.clipT <= 0 && ANI.a.Equipar) { ANI.a.Equipar.stop(); ANI.atual = null; } return; } // animação do arquivo (sacar a arma) tocando
+    if (jog.morto) { jog.mortoT = (jog.mortoT || 0) + dt; jog.modelo.rotation.x = -Math.min(Math.PI / 2, jog.mortoT * 3) ; jog.modelo.position.y = Math.min(0.25, jog.mortoT); return; } else if (jog.mortoT) { jog.mortoT = 0; jog.modelo.rotation.x = 0; jog.modelo.position.y = 0; }
+    const at = jog.atkT < 0.34 ? Math.sin(jog.atkT / 0.34 * Math.PI) : 0, dash = jog.dashT > 0 ? 1 : 0, resp = Math.sin(f * 1.3) * 0.03 * (1 - w), c = jog.combo || 1;
+    const pl = Math.sin(f) * (0.5 + 0.35 * run) * w, kn = (0.55 + 0.6 * run) * w;
+    poseH(o.LeftUpLeg, -pl - dash * 0.9, 0, 0); poseH(o.RightUpLeg, pl - dash * 0.9, 0, 0);
+    poseH(o.LeftLeg, Math.max(0, Math.sin(f + 1.6)) * kn + dash * 1.4, 0, 0); poseH(o.RightLeg, Math.max(0, -Math.sin(f + 1.6)) * kn + dash * 1.4, 0, 0);
+    poseH(o.LeftFoot, -Math.max(0, Math.sin(f + 1.6)) * 0.3 * w, 0, 0); poseH(o.RightFoot, -Math.max(0, -Math.sin(f + 1.6)) * 0.3 * w, 0, 0);
+    poseH(o.Spine, 0.06 + run * 0.18 + resp + dash * 0.5 + at * 0.12, (c === 2 ? -1 : 1) * at * 0.45, 0); poseH(o.Spine1, 0.03, Math.sin(f) * 0.08 * w, 0); poseH(o.Spine2, resp, 0, 0); poseH(o.Head, -run * 0.12 - dash * 0.3, 0, 0);
+    const sw = Math.sin(f) * (0.45 + 0.35 * run) * w;
+    // braço esquerdo: balança; braço direito: golpe (combo 1 e 3 de cima, 2 de lado)
+    poseH(o.LeftArm, HX.arm * (1 - (c === 2 ? at * 0.6 : 0)), 0, HX.lz * (sw + (c === 2 ? at * 1.2 : 0)));
+    poseH(o.LeftForeArm, 0, 0, HX.ante + 0.5 * run);
+    if (at > 0) { const cima = c !== 2; poseH(o.RightArm, HX.arm * (cima ? 1 - at * 1.9 : 0.4), 0, -HX.lz * (cima ? at * 0.6 : at * 1.4)); poseH(o.RightForeArm, 0, 0, -HX.ante * (cima ? 1 + at : 0.3)); }
+    else { poseH(o.RightArm, HX.arm, 0, -HX.lz * sw); poseH(o.RightForeArm, 0, 0, -(HX.ante + 0.5 * run)); } }
+  async function carregaCacador() { try { let g, quat = false, mx = false;
+      try { g = await carrega('../modelos/heroi/Heroi.glb'); mx = true; ANIMS = g.animations.filter(c => c.duration > 0.1).map(c => { c.name = 'Equipar'; c.tracks = c.tracks.filter(t => !/Hips\.position/.test(t.name)); return c; }); }
+      catch (e0) { try { g = await carrega('../modelos/quaternius/Adventurer.glb'); quat = true; ANIMS = g.animations.map(c => { const n = c.name.split('|').pop(); c.name = NOMES_Q[n] || n; return c; }); }
+      catch (e) { const r = await Promise.all([carrega('../modelos/kaykit/Rogue_Hooded.glb'), carrega('../modelos/kaykit/animacoes/Rig_Medium_MovementBasic.glb'), carrega('../modelos/kaykit/animacoes/Rig_Medium_General.glb')]); g = r[0]; ANIMS = [...r[1].animations, ...r[2].animations]; } }
+      const o = g.scene; const b = new T.Box3().setFromObject(o); let S1 = quat ? 1.05 : 1.8 / (b.max.y - b.min.y);
+      if (mx) { o.updateMatrixWorld(true); const hv = new T.Vector3(); o.getObjectByName('mixamorigHead').getWorldPosition(hv); S1 = 1.6 / hv.y; jog.mixamo = {}; ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'].forEach(n => { const k = o.getObjectByName('mixamorig' + n); if (k) { k.userData.rest = k.quaternion.clone(); jog.mixamo[n] = k; } }); }
+      o.scale.setScalar(S1);
+      o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; if (m.material && !quat && !mx) { m.material = m.material.clone(); m.material.color.multiplyScalar(0.55); } } });
+      jog.g.add(o); jog.g.remove(base.g); jog.modelo = o; ANI.mix = new T.AnimationMixer(o); ANIMS.forEach(c => { ANI.a[c.name] = ANI.mix.clipAction(c); }); ['Throw', 'Hit_A', 'Use_Item', 'Roll', 'Equipar'].forEach(n => { const a = ANI.a[n]; if (a) { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; } }); if (ANI.a.Death_A) { ANI.a.Death_A.setLoop(T.LoopOnce, 1); ANI.a.Death_A.clampWhenFinished = true; }
       toca('Idle_A', 0);
       // duas adagas (a marca do caçador)
-      (quat ? [['WristR', 1]] : [['handslotr', 1], ['handslotl', -1]]).forEach(([n, s]) => { const osso = o.getObjectByName(n); if (!osso) return; const d = grp(osso); o.updateMatrixWorld(true); const ws = new T.Vector3(); osso.getWorldScale(ws); d.scale.setScalar(1 / ws.x);
-        P(d, 'caixa', '#1a1a22', 0, 0.06, 0, 0.05, 0.14, 0.05); P(d, 'caixa', '#3a2a5a', 0, 0.14, 0, 0.14, 0.03, 0.05); if (quat) { d.rotation.set(Math.PI / 2, 0, 0); d.position.set(0, 0.07 / ws.x, 0.02 / ws.x); d.scale.multiplyScalar(1.6); } const l = P(d, 'cone', '#c8d2e8', 0, 0.36, 0, 0.04, 0.42, 0.012); P(d, 'cone', '#8a6aff', 0, 0.36, 0, 0.012, 0.4, 0.004, 0, 0, 0, true); });
+      (mx ? [['mixamorigRightHand', 1], ['mixamorigLeftHand', -1]] : quat ? [['WristR', 1]] : [['handslotr', 1], ['handslotl', -1]]).forEach(([n, s]) => { const osso = o.getObjectByName(n); if (!osso) return; const d = grp(osso); o.updateMatrixWorld(true); const ws = new T.Vector3(); osso.getWorldScale(ws); d.scale.setScalar(1 / ws.x);
+        P(d, 'caixa', '#1a1a22', 0, 0.06, 0, 0.05, 0.14, 0.05); P(d, 'caixa', '#3a2a5a', 0, 0.14, 0, 0.14, 0.03, 0.05); if (quat) { d.rotation.set(Math.PI / 2, 0, 0); d.position.set(0, 0.07 / ws.x, 0.02 / ws.x); d.scale.multiplyScalar(1.6); } if (mx) { d.position.set(0, 0.09 / ws.x, 0.03 / ws.x); d.rotation.set(s * MXR[0], MXR[1], MXR[2]); jog.adagas = (jog.adagas || []).concat(d); } const l = P(d, 'cone', '#c8d2e8', 0, 0.36, 0, 0.04, 0.42, 0.012); P(d, 'cone', '#8a6aff', 0, 0.36, 0, 0.012, 0.4, 0.004, 0, 0, 0, true); });
       // segue os modelos dos monstros
     } catch (e) { console.warn('caçador', e); } }
 
@@ -447,7 +467,7 @@
     alvosNaFrente(jog.combo === 3 ? 3.2 : 2.6, 1.1).forEach(m => { const cr = Math.random() < 0.15 + (st.agi - 10) * 0.002; danoMonstro(m, st.atk * (jog.combo === 3 ? 1.8 : 1) * (cr ? 2 : 1), cr); }); if (!jog.emDG) GANCHOS.ataque.forEach(f => f(p, jog.ry, jog.combo === 3 ? 3.2 : 2.6, 1.1, st.atk * (jog.combo === 3 ? 1.8 : 1))); bip(500 + jog.combo * 120); }
   function dash() { if (jog.morto || jog.dashCd > 0) return; jog.dashCd = 1.2; jog.dashT = 0.2; jog.invT = 0.35; const p = jog.g.position; particulas(p.x, p.y + 1, p.z, '#58c8ff', 10, 2, 0.4); const r = ANI.a.Roll; if (r) { if (ANI.atual) ANI.atual.fadeOut(0.05); r.reset().setEffectiveTimeScale(2.2).fadeIn(0.05).play(); ANI.atual = r; jog.atkT = 0; } }
   function habilidade() { if (jog.morto || jog.skillCd > 0 || jog.mp < 20) { if (jog.mp < 20) sistema('Mana insuficiente.', false); return; } jog.mp -= 20; jog.skillCd = 5; const p = jog.g.position, st = status(); onda(p.x, p.z, '#b46aff', 8); for (let i = 0; i < 4; i++) setTimeout(() => corte(p.x, p.y + 1, p.z, jog.ry + i * 1.6, '#b46aff', 3.2), i * 70);
-    MON.filter(m => !m.morto && !m.sombra && m.dg === jog.emDG && Math.hypot(m.g.position.x - p.x, m.g.position.z - p.z) < 4.5 + m.raio).forEach(m => danoMonstro(m, st.atk * 2.6, true)); if (!jog.emDG) GANCHOS.ataque.forEach(f => f(p, jog.ry, 4.5, Math.PI, st.atk * 2.6)); tremor = 0.3; const a = ANI.a.Use_Item || ANI.a.Throw; if (a) { if (ANI.atual) ANI.atual.fadeOut(0.05); a.reset().setEffectiveTimeScale(1.6).fadeIn(0.05).play(); ANI.atual = a; jog.atkT = 0; } }
+    MON.filter(m => !m.morto && !m.sombra && m.dg === jog.emDG && Math.hypot(m.g.position.x - p.x, m.g.position.z - p.z) < 4.5 + m.raio).forEach(m => danoMonstro(m, st.atk * 2.6, true)); if (!jog.emDG) GANCHOS.ataque.forEach(f => f(p, jog.ry, 4.5, Math.PI, st.atk * 2.6)); tremor = 0.3; const a = ANI.a.Equipar || ANI.a.Use_Item || ANI.a.Throw; if (a === ANI.a.Equipar && a) { jog.clipT = 0.9; } if (a) { if (ANI.atual) ANI.atual.fadeOut(0.05); a.reset().setEffectiveTimeScale(1.6).fadeIn(0.05).play(); ANI.atual = a; jog.atkT = 0; } }
   function essenciaPerto() { const p = jog.g.position; return MON.find(m => m.morto && m.essencia > 0 && Math.hypot(m.g.position.x - p.x, m.g.position.z - p.z) < 6); }
   function erguer() { const m = essenciaPerto(); if (!m) return; if (AMIGOS().length >= 6) { sistema('Você já tem o máximo de 6 soldados das sombras.', false); return; } if (jog.mp < 15) { sistema('Mana insuficiente.', false); return; } jog.mp -= 15;
     m.essencia = 0; if (m.essS) scene.remove(m.essS); const pos = m.g.position.clone(); remove(m); const s = criaMonstro(m.tipo, 'D', pos.x, pos.z, { sombra: true, dg: jog.emDG }); s.g.position.y = pos.y; s.hp = 999; s.vel = Math.max(4.5, m.vel); s.dano = m.dano;
@@ -659,7 +679,7 @@
       else if (mag > 0.08 && jog.atkT > 0.3) { const ang = Math.atan2(mx, mz) + camYaw; jog.ry += Math.atan2(Math.sin(ang - jog.ry), Math.cos(ang - jog.ry)) * Math.min(1, dt * 12); const v = (1 + (st.agi - 10) * 0.004) * (mag > 0.75 ? 7.5 : 3.2 * (mag / 0.75) + 1); p.x += Math.sin(ang) * v * mag * dt; p.z += Math.cos(ang) * v * mag * dt; jog.vel = v * mag; } else jog.vel = 0;
       if (jog.emDG) limitaDG(p); else if (jog.emSala) limitaSala(p); else colide(p, 0.45); if (segura) atacar(); }
     jog.g.rotation.y = jog.ry;
-    if (ANI.mix) { if (!jog.morto && jog.atkT > 0.32) { if (jog.vel > 5) toca('Running_A'); else if (jog.vel > 0.3) toca('Walking_A'); else toca('Idle_A', 0.25); } ANI.mix.update(dt); }
+    if (ANI.mix) { if (!jog.morto && jog.atkT > 0.32) { if (jog.vel > 5) toca('Running_A'); else if (jog.vel > 0.3) toca('Walking_A'); else toca('Idle_A', 0.25); } ANI.mix.update(dt); animaHeroi(dt); }
     // mundo
     transitoFrame(dt); pedsFrame(dt); assocFrame(dt); if (jog.emSala) SALA.totem.update(dt, agora / 1000, rlGirando); portaisFrame(dt); dgFrame(dt); MON.slice().forEach(m => monstroFrame(m, dt)); fxFrame(dt); numFrame(dt); ceuFrame(dt);
     // câmera
@@ -689,6 +709,6 @@
       setTimeout(() => sistema('Um portal de <b>Classe D</b> perto de você vai quebrar em <b>1 minuto</b>!', true), 6000); }
     for (let i = 0; i < Math.min(6, S.sombras || 0); i++) { const s = criaMonstro(['goblin', 'lobo', 'orc'][i % 3], 'D', p0.x - 2 - i, p0.z - 2, { sombra: true }); s.hp = 999; s.vel = 5; }
     $('carregando').style.display = 'none'; requestAnimationFrame(loop); }
-  window.__jogo = { GANCHOS, carrega, colide, danoJogador, numero, particulas, corte, onda, scene, cam, MEIO, BL, RUA, NB, CAL, get emSala() { return !!jog.emSala; }, EV, ganhaXp, sistema, salva, status, xpPara, CL, CLASSES, RANKS, fmt, bip, guia(x, z) { alvoGuia = { fixo: true, d: { x, z } }; }, guiaObj(d) { alvoGuia = { fixo: true, d }; }, S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
+  window.__jogo = { HX, MXR, GANCHOS, carrega, colide, danoJogador, numero, particulas, corte, onda, scene, cam, MEIO, BL, RUA, NB, CAL, get emSala() { return !!jog.emSala; }, EV, ganhaXp, sistema, salva, status, xpPara, CL, CLASSES, RANKS, fmt, bip, guia(x, z) { alvoGuia = { fixo: true, d: { x, z } }; }, guiaObj(d) { alvoGuia = { fixo: true, d }; }, S, POR, MON, jog, TRANS, PEDS, portaAssoc, entraAssoc, abreRoleta, gira, set ARM_X(v) { ARM_X = v; }, set LZ(v) { LZ = v; }, set ANTE_Z(v) { ANTE_Z = v; }, novoPortal, quebraPortal, entraDG, saiDG, set camYaw(v) { camYaw = v; }, set camPitch(v) { camPitch = v; }, set camDist(v) { camDist = v; }, set hora(v) { hora = v; }, get hora() { return hora; }, cam, renderer, scene, criaMonstro };
   carregaCacador().finally(comeca);
 })();
