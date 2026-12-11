@@ -469,7 +469,7 @@
   // lista de portais
   let alvoGuia = null;
   function painelPortais() { const el = $('painel'); const q = jog.g.position; const lst = POR.slice().sort((a, b) => ORDEM.indexOf(a.d.rank) - ORDEM.indexOf(b.d.rank));
-    el.innerHTML = (() => { const [ax, az] = portaAssoc(); return `<h3>LOCAIS</h3><div class="pt" data-id="assoc"><div class="l" style="background:#58c8ff">🏛</div><div class="tx"><b>Associação dos Caçadores</b><small>${Math.round(Math.hypot(ax - q.x, az - q.z))} m · roleta de classificação</small></div><span>➤</span></div>`; })() + '<h3 style="margin-top:12px">PORTAIS ATIVOS</h3>' + (lst.length ? '' : '<p style="text-align:center;opacity:.8">Nenhum portal aberto agora.</p>') + lst.map(p => { const R = RANKS[p.d.rank]; return `<div class="pt" data-id="${p.d.id}"><div class="l" style="background:${R.cor}">${p.d.rank}</div><div class="tx"><b>${p.d.teste ? 'Portal S — TESTE' : p.d.estado === 'quebrado' ? '🚨 QUEBRA DE DUNGEON' : 'Portal Classe ' + p.d.rank}</b><small>${Math.round(Math.hypot(p.d.x - q.x, p.d.z - q.z))} m · ${p.d.teste ? 'não quebra' : p.d.estado === 'quebrado' ? 'monstros na rua!' : 'quebra em ' + fmt(p.d.quebra - Date.now())}</small></div><span>➤</span></div>`; }).join('') + '<button class="fx">Fechar</button>';
+    el.innerHTML = (() => { const [ax, az] = portaAssoc(); return `<h3>LOCAIS</h3><div class="pt" data-id="assoc"><div class="l" style="background:#58c8ff">🏛</div><div class="tx"><b>Associação dos Caçadores</b><small>${Math.round(Math.hypot(ax - q.x, az - q.z))} m · medição de poder</small></div><span>➤</span></div>`; })() + '<h3 style="margin-top:12px">PORTAIS ATIVOS</h3>' + (lst.length ? '' : '<p style="text-align:center;opacity:.8">Nenhum portal aberto agora.</p>') + lst.map(p => { const R = RANKS[p.d.rank]; return `<div class="pt" data-id="${p.d.id}"><div class="l" style="background:${R.cor}">${p.d.rank}</div><div class="tx"><b>${p.d.teste ? 'Portal S — TESTE' : p.d.estado === 'quebrado' ? '🚨 QUEBRA DE DUNGEON' : 'Portal Classe ' + p.d.rank}</b><small>${Math.round(Math.hypot(p.d.x - q.x, p.d.z - q.z))} m · ${p.d.teste ? 'não quebra' : p.d.estado === 'quebrado' ? 'monstros na rua!' : 'quebra em ' + fmt(p.d.quebra - Date.now())}</small></div><span>➤</span></div>`; }).join('') + '<button class="fx">Fechar</button>';
     el.style.display = 'block'; el.querySelectorAll('.pt').forEach(d => tap(d, () => { if (d.dataset.id === 'assoc') { const [ax, az] = portaAssoc(); alvoGuia = { fixo: true, d: { x: ax, z: az } }; } else alvoGuia = POR.find(p => p.d.id === +d.dataset.id); el.style.display = 'none'; sistema('Rota marcada. Siga a seta.', false); })); tap(el.querySelector('.fx'), () => { el.style.display = 'none'; }); }
   tap($('btnPortais'), painelPortais);
 
@@ -534,39 +534,62 @@
   function entraAssoc() { fade(() => { jog.emSala = true; jog.posCidade = jog.g.position.clone(); const c = SALA.g.position; jog.g.position.set(c.x, 0, c.z + 3); jog.ry = Math.PI; camYaw = 0; camDist = 7; camPitch = 0.3;
       scene.fog.color.set('#0a1220'); scene.fog.near = 30; scene.fog.far = 80; pintaCeu('#0a1220', '#0a1220'); hemi.intensity = 1.3; sol.intensity = 0.7; U_NOITE.value = 0; $('mm').style.display = $('btnPortais').style.display = 'none';
       AMIGOS().forEach((m, i) => { m.g.position.set(c.x - 2 + i, 0, c.z + SALA.D - 4); });
-      sistema('Bem-vindo à <b>Associação dos Caçadores</b>.' + (S.giros > 0 ? ` Você tem <b>${S.giros}</b> giro(s) na roleta de classificação.` : ''), false, '🏛 ASSOCIAÇÃO'); }); }
+      sistema('Bem-vindo à <b>Associação dos Caçadores</b>.' + (S.giros > 0 ? ` Você tem <b>${S.giros}</b> tentativa(s) de medição de poder.` : ''), false, '🏛 ASSOCIAÇÃO'); }); }
   function saiAssoc() { fade(() => { jog.emSala = false; const [x, z] = portaAssoc(); jog.g.position.set(x, 0, z); scene.fog.near = 90; scene.fog.far = 330; $('mm').style.display = $('btnPortais').style.display = ''; AMIGOS().forEach((m, i) => { m.g.position.set(x - 1.5 - i, 0, z - 1.5); }); }); }
   // botão de contexto (Associação / roleta / sair)
   const bA = document.createElement('button'); bA.className = 'bt sis'; bA.id = 'bAssoc'; bA.style.cssText = 'left:50%;bottom:160px;transform:translateX(-50%);width:auto;height:auto;border-radius:8px;padding:10px 22px;font-size:15px;display:none'; document.body.appendChild(bA);
   let acaoA = null; tap(bA, () => acaoA && acaoA());
   function assocFrame(dt) { const [x, z, r] = portaAssoc(); assocG.position.set(x, 0, z); assocG.visible = !jog.emDG; assocG.userData.anel.rotation.z += dt;
     SALA.anel.rotation.z += dt * 0.8; SALA.hol.rotation.z -= dt * 0.5; let txt = null; acaoA = null;
-    if (jog.emSala) { const c = SALA.g.position; if (perto(c.x, c.z - 4, 3.2)) { txt = '🎰 Roleta de classificação (' + S.giros + ' giro' + (S.giros === 1 ? '' : 's') + ')'; acaoA = abreRoleta; } else if (perto(c.x, c.z + SALA.D - 1, 2.6)) { txt = '🚪 Sair da Associação'; acaoA = saiAssoc; } }
+    if (jog.emSala) { const c = SALA.g.position; if (perto(c.x, c.z - 4, 3.2)) { txt = '🔮 Medição de poder (' + S.giros + ' tentativa' + (S.giros === 1 ? '' : 's') + ')'; acaoA = abreRoleta; } else if (perto(c.x, c.z + SALA.D - 1, 2.6)) { txt = '🚪 Sair da Associação'; acaoA = saiAssoc; } }
     else if (!jog.emDG && perto(x, z, 2.6)) { txt = '🏛 Entrar na Associação'; acaoA = entraAssoc; }
     bA.style.display = txt ? 'block' : 'none'; if (txt && bA.textContent !== txt) bA.textContent = txt; }
   // metas de nível: +1 giro em 10, 30, 50 e 70; Despertar Duplo no 100
-  function verificaMetas() { S.metas = S.metas || []; [10, 30, 50, 70].forEach(n => { if (S.nv >= n && !S.metas.includes(n)) { S.metas.push(n); S.giros = (S.giros || 0) + 1; sistema(`Meta do <b>nível ${n}</b> alcançada! Você ganhou <b>+1 giro</b> na roleta de classificação.`, false, '🎰 RECOMPENSA'); } });
+  function verificaMetas() { S.metas = S.metas || []; [10, 30, 50, 70].forEach(n => { if (S.nv >= n && !S.metas.includes(n)) { S.metas.push(n); S.giros = (S.giros || 0) + 1; sistema(`Meta do <b>nível ${n}</b> alcançada! Você ganhou <b>+1 tentativa</b> de medição de poder.`, false, '🔮 RECOMPENSA'); } });
     if (S.nv >= 100 && !S.despertar) { S.despertar = true; sistema('<b>DESPERTAR DUPLO</b> liberado! Seu perfil agora tem permissão de Despertar Duplo.', false, '⚡ DESPERTAR DUPLO'); } salva(); }
-  // ---- roleta ----
-  const RL = document.createElement('div'); RL.className = 'sis'; RL.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;width:min(92vw,400px);padding:14px;display:none;text-align:center';
-  RL.innerHTML = '<h3 style="margin:0 0 4px;letter-spacing:3px;font-size:14px;color:#58c8ff">CLASSIFICAÇÃO DO CAÇADOR</h3><div id="rlInfo" style="font-size:12px;opacity:.85;margin-bottom:8px"></div><div id="rlJan" style="position:relative;width:240px;height:200px;margin:4px auto 0;overflow:hidden;border-radius:8px;background:rgba(0,0,0,.35);border:1px solid rgba(88,200,255,.35)"><div id="rlFita" style="position:absolute;left:0;right:0;top:0;will-change:transform"></div><div style="position:absolute;left:0;right:0;top:70px;height:60px;border-top:2px solid #58c8ff;border-bottom:2px solid #58c8ff;box-shadow:0 0 14px rgba(88,200,255,.6),inset 0 0 14px rgba(88,200,255,.25);pointer-events:none"></div><div style="position:absolute;inset:0;background:linear-gradient(#05070d 0,transparent 32%,transparent 68%,#05070d 100%);pointer-events:none"></div></div><div id="rlRes" style="min-height:44px;margin-top:8px;font-size:15px"></div><div style="display:flex;gap:8px;margin-top:6px"><button id="rlGira" class="fx" style="flex:1;padding:10px;border-radius:6px;border:1.5px solid #ffd23c;background:rgba(255,210,60,.15);color:#fff;font-weight:900">GIRAR</button><button id="rlFecha" class="fx" style="flex:1;padding:10px;border-radius:6px;border:1.5px solid #58c8ff;background:transparent;color:#e8f4ff;font-weight:700">Fechar</button></div><div style="font-size:10px;opacity:.6;margin-top:8px">Chances: F 30% · E 25% · D 18% · C 12% · B 8% · A 4,5% · S 1,7% · SS 0,5% · SSS 0,3%</div>';
-  document.body.appendChild(RL); let rlGirando = false; const TAG = 60;
-  const tagHTML = c => `<div style="height:${TAG}px;display:flex;align-items:center;justify-content:center;gap:12px"><span style="min-width:74px;padding:4px 14px;border-radius:6px;font-weight:900;font-size:30px;letter-spacing:1px;color:#05070d;background:${c[2]};box-shadow:0 0 14px ${c[2]}">${c[0]}</span><span style="font-size:12px;opacity:.8;text-align:left;width:70px">Classe ${c[0]}</span></div>`;
-  function montaFita(lista) { $('rlFita').innerHTML = lista.map(tagHTML).join(''); }
-  function desenhaRoleta() { if (!$('rlFita').innerHTML) { const c = S.rank ? CL(S.rank) : CLASSES[0]; montaFita([CLASSES[(CLASSES.indexOf(c) + 8) % 9], c, CLASSES[(CLASSES.indexOf(c) + 1) % 9]]); $('rlFita').style.transform = 'translateY(10px)'; } }
-  function infoRoleta() { $('rlInfo').innerHTML = `Classificação atual: <b style="color:${S.rank ? CL(S.rank)[2] : '#58c8ff'}">${S.rank || 'nenhuma'}</b> · Giros: <b>${S.giros}</b>` + (S.despertar ? ' · <b style="color:#ffd23c">⚡ Despertar Duplo</b>' : ''); $('rlGira').disabled = rlGirando || S.giros <= 0; $('rlGira').style.opacity = $('rlGira').disabled ? 0.4 : 1; }
-  function abreRoleta() { RL.style.display = 'block'; $('rlRes').innerHTML = S.giros > 0 ? 'Toque em <b>GIRAR</b>.' : 'Sem giros. Ganhe mais nos níveis <b>10, 30, 50 e 70</b>.'; desenhaRoleta(); infoRoleta(); }
+  // ---- MEDIÇÃO DE PODER (medidor que sobe até a classe) ----
+  const PODER = ['0', '100.000', '200.000', '300.000', '400.000', '600.000', '700.000', '800.990', '999.999+'];
+  const RL = document.createElement('div'); RL.className = 'sis orn'; RL.id = 'medicao';
+  RL.innerHTML = '<h3>MEDIÇÃO DE PODER</h3><div class="medCorpo"><div class="medEsq"><canvas id="rlC" width="640" height="660"></canvas></div><div class="medDir"><div id="rlInfo" class="sub"></div><div id="rlRes" class="res"></div><div class="bts"><button id="rlGira" class="btMedir">MEDIR PODER</button><button id="rlFecha" class="btAco">FECHAR</button></div><div class="chances">Chances: F 30% · E 25% · D 18% · C 12% · B 8% · A 4,5% · S 1,7% · SS 0,5% · SSS 0,3%</div></div></div>';
+  document.body.appendChild(RL); const rlC = $('rlC').getContext('2d'); let rlGirando = false, medNivel = -1, raios = [];
+  const yN = i => 590 - i * 64;   // altura de cada classe no medidor (F embaixo, SSS em cima)
+  function desenhaMedidor(nv, final) { const g = rlC, cx = 320, top = 50, bot = 640; g.clearRect(0, 0, 640, 660);
+    // escala: classes à esquerda e poder à direita
+    CLASSES.forEach((c, i) => { const y = yN(i), aceso = nv >= i - 0.02 && nv >= 0, atual = final && Math.round(nv) === i; g.textBaseline = 'middle';
+      g.font = '900 ' + (atual ? 50 : 42) + 'px system-ui'; g.textAlign = 'right'; g.fillStyle = c[2]; g.globalAlpha = aceso ? 1 : 0.55; g.shadowColor = c[2]; g.shadowBlur = aceso ? 16 : 0; g.fillText(c[0], cx - 92, y);
+      g.shadowBlur = 0; g.fillRect(cx - 82, y - 1.5, 22, 3); g.fillRect(cx + 60, y - 1.5, 22, 3);
+      g.font = (atual ? '800 22px' : '700 26px') + ' system-ui'; g.textAlign = 'left'; g.fillStyle = atual ? '#ffe9a8' : i >= 7 ? '#ffd23c' : '#9ad0ff'; g.fillText(atual ? 'NÍVEL DE PODER' : PODER[i], cx + 92, y); g.globalAlpha = 1;
+      for (let k = 1; k < 4 && i < 8; k++) { g.fillStyle = 'rgba(150,190,230,.35)'; g.fillRect(cx - 74, y - k * 16, 12, 2); g.fillRect(cx + 62, y - k * 16, 12, 2); } });
+    // moldura do tubo (formato de lâmina)
+    const w = 50; g.save(); g.beginPath(); g.moveTo(cx, top - 34); g.lineTo(cx + w, top + 20); g.lineTo(cx + w, bot - 26); g.lineTo(cx, bot + 6); g.lineTo(cx - w, bot - 26); g.lineTo(cx - w, top + 20); g.closePath();
+    const mg = g.createLinearGradient(cx - w, 0, cx + w, 0); mg.addColorStop(0, '#3a4658'); mg.addColorStop(0.5, '#8a9ab0'); mg.addColorStop(1, '#2a3444'); g.fillStyle = mg; g.fill(); g.lineWidth = 3; g.strokeStyle = '#c8d8ec'; g.stroke(); g.restore();
+    // vidro interno
+    const iw = 24, it = top + 6, ib = bot - 30; g.fillStyle = '#060a12'; g.beginPath(); g.roundRect ? g.roundRect(cx - iw, it, iw * 2, ib - it, 20) : g.rect(cx - iw, it, iw * 2, ib - it); g.fill();
+    // energia
+    if (nv >= 0) { const yt = Math.max(it + 6, yN(nv)); const eg = g.createLinearGradient(0, ib, 0, yN(8)); eg.addColorStop(0, '#2ad8ff'); eg.addColorStop(0.45, '#6a7aff'); eg.addColorStop(0.75, '#b05aff'); eg.addColorStop(0.9, '#ffb03a'); eg.addColorStop(1, '#fff0a0');
+      g.save(); g.beginPath(); g.roundRect ? g.roundRect(cx - iw + 4, yt, iw * 2 - 8, ib - yt - 4, 14) : g.rect(cx - iw + 4, yt, iw * 2 - 8, ib - yt - 4); g.clip(); g.fillStyle = eg; g.shadowColor = '#8ad8ff'; g.shadowBlur = 30; g.fillRect(cx - iw, yt, iw * 2, ib - yt);
+      const lg = g.createLinearGradient(cx - iw, 0, cx + iw, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,.55)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lg; g.fillRect(cx - 8, yt, 16, ib - yt);
+      // raios
+      g.strokeStyle = 'rgba(230,240,255,.9)'; g.lineWidth = 2.5; g.shadowColor = '#fff'; g.shadowBlur = 10; for (let r = 0; r < 2; r++) { g.beginPath(); let x = cx + (Math.random() - 0.5) * 20, y = ib; g.moveTo(x, y); while (y > yt) { y -= 14 + Math.random() * 18; x = clamp(x + (Math.random() - 0.5) * 22, cx - iw + 6, cx + iw - 6); g.lineTo(x, Math.max(y, yt)); } g.stroke(); }
+      g.restore();
+      // marcador (guarda da espada) no topo da energia
+      const c = CLASSES[clamp(Math.round(nv), 0, 8)][2]; g.save(); g.shadowColor = final ? c : '#cfe8ff'; g.shadowBlur = 24; g.fillStyle = '#e8f4ff'; g.fillRect(cx - 74, yt - 5, 148, 10); g.fillStyle = final ? c : '#8ad8ff';
+      [[cx - 82, yt], [cx + 82, yt]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x + 10, y); g.lineTo(x, y + 14); g.lineTo(x - 10, y); g.closePath(); g.fill(); }); g.restore(); }
+    // joias no topo e embaixo
+    g.fillStyle = '#ffd23c'; g.shadowColor = '#ffd23c'; g.shadowBlur = 14; g.beginPath(); g.moveTo(cx, top - 26); g.lineTo(cx + 12, top - 4); g.lineTo(cx, top + 14); g.lineTo(cx - 12, top - 4); g.closePath(); g.fill();
+    g.fillStyle = '#58c8ff'; g.shadowColor = '#58c8ff'; g.beginPath(); g.moveTo(cx, bot - 22); g.lineTo(cx + 12, bot - 6); g.lineTo(cx, bot + 10); g.lineTo(cx - 12, bot - 6); g.closePath(); g.fill(); g.shadowBlur = 0; }
+  function infoRoleta() { $('rlInfo').innerHTML = `Tentativas: <b>${S.giros}</b> · Atual: <b style="color:${S.rank ? CL(S.rank)[2] : '#58c8ff'}">${S.rank || '—'}</b>` + (S.despertar ? ' · <b style="color:#ffd23c">⚡ Despertar Duplo</b>' : ''); $('rlGira').disabled = rlGirando || S.giros <= 0; }
+  function abreRoleta() { RL.style.display = 'block'; $('rlRes').innerHTML = S.giros > 0 ? 'Toque em <b>MEDIR PODER</b>' : 'Sem tentativas. Ganhe mais nos níveis <b>10, 30, 50 e 70</b>.'; medNivel = S.rank ? CLASSES.indexOf(CL(S.rank)) : -1; desenhaMedidor(medNivel, !!S.rank); infoRoleta(); }
   function sorteiaClasse() { let t = Math.random() * 100; for (const c of CLASSES) { t -= c[1]; if (t <= 0) return c; } return CLASSES[0]; }
-  function gira() { if (rlGirando || S.giros <= 0) return; rlGirando = true; S.giros--; salva(); infoRoleta(); $('rlRes').innerHTML = '...'; const c = sorteiaClasse();
-    // fita: várias tags sorteadas e o resultado lá embaixo; ela sobe até o resultado parar na faixa do meio
-    const N = 46, lista = []; for (let k = 0; k < N; k++) lista.push(CLASSES[Math.floor(Math.random() * CLASSES.length)]); lista.push(c, CLASSES[Math.floor(Math.random() * 9)]); montaFita(lista);
-    const fim = -(N * TAG) + 70, ini = 10, t0 = performance.now(), dur = 4200; let ult = -1; const fita = $('rlFita');
-    const passo = () => { const u = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - u, 3.4), y = ini + (fim - ini) * e; fita.style.transform = `translateY(${y}px)`;
-      const k = Math.floor((70 - y) / TAG); if (k !== ult) { ult = k; bip(500 + (k % 4) * 90); } if (u < 1) requestAnimationFrame(passo); else fimGiro(c); }; passo(); }
+  function gira() { if (rlGirando || S.giros <= 0) return; rlGirando = true; S.giros--; salva(); infoRoleta(); $('rlRes').innerHTML = '<span style="opacity:.8">Medindo...</span>'; const c = sorteiaClasse(), alvo = CLASSES.indexOf(c);
+    // a energia sobe até a classe sorteada (passa um pouco e volta)
+    const t0 = performance.now(), dur = 3800; let ult = -1;
+    const passo = () => { const u = Math.min(1, (performance.now() - t0) / dur); const e = u < 0.82 ? 1 - Math.pow(1 - u / 0.82, 2.6) : 1; const extra = u < 0.82 ? 0 : Math.sin((u - 0.82) / 0.18 * Math.PI) * 0.35 * (1 - u);
+      const nv = (alvo + 0.0) * e + extra; desenhaMedidor(nv, u >= 1); const k = Math.floor(nv + 0.02); if (k !== ult) { ult = k; bip(420 + k * 70); } if (u < 1) requestAnimationFrame(passo); else fimGiro(c); }; passo(); }
   function fimGiro(c) { rlGirando = false; const antes = S.rank, melhor = !antes || CLASSES.indexOf(c) > CLASSES.findIndex(x => x[0] === antes);
     if (melhor) { S.rank = c[0]; const st = status(); jog.hp = st.hp; jog.mp = st.mp; } salva();
-    $('rlRes').innerHTML = `Resultado: <b style="font-size:26px;color:${c[2]};text-shadow:0 0 12px ${c[2]}">${c[0]}</b><br><small>${melhor ? 'Nova classificação de caçador!' : 'Você manteve a sua classificação ' + antes + ' (é melhor).'}</small>`;
-    sistema(melhor ? `Você foi classificado como Caçador de <b>Classe ${c[0]}</b>!` : `A roleta deu <b>${c[0]}</b>. Você continua <b>Classe ${antes}</b>.`, false, '🎰 CLASSIFICAÇÃO'); if (c[0] === 'SSS' || c[0] === 'SS') { tremor = 0.5; bip(1200); } infoRoleta(); }
+    $('rlRes').innerHTML = `<span class="orn-l" style="color:${c[2]}">❮❮</span> Resultado: <b style="font-size:30px;color:${c[2]};text-shadow:0 0 14px ${c[2]}">${c[0]}</b> <span class="orn-l" style="color:${c[2]}">❯❯</span><br><small>${melhor ? 'Nova classificação de caçador!' : 'Você manteve a sua classificação ' + antes + ' (é melhor).'}</small>`;
+    sistema(melhor ? `Você foi classificado como Caçador de <b>Classe ${c[0]}</b>!` : `A medição deu <b>${c[0]}</b>. Você continua <b>Classe ${antes}</b>.`, false, '🔮 MEDIÇÃO DE PODER'); if (c[0] === 'SSS' || c[0] === 'SS') { tremor = 0.5; bip(1200); } infoRoleta(); }
   tap($('rlGira'), gira); tap($('rlFecha'), () => { if (!rlGirando) RL.style.display = 'none'; });
 
   // ---------------- LAÇO ----------------
@@ -598,7 +621,7 @@
   function portalTeste() { if (POR.some(p => p.d.teste)) return; const d = { id: 'teste', teste: true, rank: 'S', x: p0.x - 22, z: p0.z - 6, ry: Math.PI / 2, nasce: Date.now(), quebra: 1e15, estado: 'aberto' }; criaPortalVisual(d); }
   function comeca() { if (S.nv < 70) { S.nv = 70; S.xp = 0; salva(); } // caçador já começa no Rank S (pra testar)
     if (S.giros == null) S.giros = 1; verificaMetas(); const st = status(); jog.hp = st.hp; jog.mp = st.mp; portalTeste();
-    if (!S.rank) { setTimeout(() => { const [x, z] = portaAssoc(); alvoGuia = { fixo: true, d: { x, z } }; sistema('Você ainda não tem classificação. Vá até a <b>Associação dos Caçadores</b> (siga a seta) e gire a roleta.', false, '🏛 ASSOCIAÇÃO'); }, 9000); }
+    if (!S.rank) { setTimeout(() => { const [x, z] = portaAssoc(); alvoGuia = { fixo: true, d: { x, z } }; sistema('Você ainda não tem classificação. Vá até a <b>Associação dos Caçadores</b> (siga a seta) e meça seu poder.', false, '🏛 ASSOCIAÇÃO'); }, 9000); }
     S.portais.forEach(d => criaPortalVisual(d));
     if (S.novo) { S.novo = false; // primeira vez: uns portais de cada classe pra você ver (um deles quase quebrando)
       novoPortal('D', 0, false); novoPortal('C', 5 * HORA, false); novoPortal('B', 12 * HORA, false); novoPortal('A', 20 * HORA, false); novoPortal('S', 2 * HORA, false); const q = novoPortal('D', DIA - 75e3, false);

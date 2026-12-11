@@ -54,6 +54,69 @@
   #carregando b { color: var(--sis); font-size: 20px; text-shadow: 0 0 12px var(--sis); }
   #seta { position: fixed; z-index: 5; pointer-events: none; display: none; font-size: 26px; color: var(--sis); text-shadow: 0 0 8px var(--sis); }
 </style>
+<style>
+  /* ===== TEMA ORNAMENTADO (aço escuro + brilho azul) ===== */
+  :root { --sis: #6ec8ff; --aco1: #1a2434; --aco2: #0c121c; --borda: #3c5878; --canto: #a8dcff; }
+  .sis { border-radius: 4px; border: 1px solid var(--borda); backdrop-filter: blur(4px);
+    background:
+      linear-gradient(var(--canto), var(--canto)) left 3px top 3px / 16px 2px no-repeat, linear-gradient(var(--canto), var(--canto)) left 3px top 3px / 2px 16px no-repeat,
+      linear-gradient(var(--canto), var(--canto)) right 3px top 3px / 16px 2px no-repeat, linear-gradient(var(--canto), var(--canto)) right 3px top 3px / 2px 16px no-repeat,
+      linear-gradient(var(--canto), var(--canto)) left 3px bottom 3px / 16px 2px no-repeat, linear-gradient(var(--canto), var(--canto)) left 3px bottom 3px / 2px 16px no-repeat,
+      linear-gradient(var(--canto), var(--canto)) right 3px bottom 3px / 16px 2px no-repeat, linear-gradient(var(--canto), var(--canto)) right 3px bottom 3px / 2px 16px no-repeat,
+      linear-gradient(180deg, rgba(28, 40, 58, .95), rgba(10, 15, 24, .96));
+    box-shadow: 0 0 0 3px rgba(8, 12, 20, .92), 0 0 0 4px #2c4664, 0 0 18px rgba(90, 170, 255, .35), inset 0 0 22px rgba(0, 0, 0, .55); }
+  h3, .sis h3 { font-weight: 900 !important; letter-spacing: 1px !important; font-size: 17px !important; color: #7ecfff !important; text-shadow: 0 0 10px rgba(110, 200, 255, .7); text-align: center; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px 0 10px !important; }
+  h3::before, h3::after { content: ''; flex: 1; max-width: 70px; height: 2px; background: linear-gradient(90deg, transparent, #4a8ac8); }
+  h3::after { background: linear-gradient(90deg, #4a8ac8, transparent); }
+  /* status */
+  #status { padding: 10px 14px 9px; min-width: 228px; }
+  #status .nm { font-size: 16px; font-weight: 900; text-shadow: 0 1px 2px #000; }
+  #status .rk { width: 28px; height: 28px; border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: #fff !important; text-shadow: 0 0 4px #000, 0 0 2px #000;
+    box-shadow: 0 0 0 2px #0a1020, 0 0 0 4px #9ab4ff, 0 0 14px rgba(140, 160, 255, .9); }
+  .barra { height: 11px; border-radius: 6px; background: #070b12; border: 1px solid #4a6484; box-shadow: inset 0 1px 3px #000; }
+  #hp i { background: linear-gradient(180deg, #ff8a7a, #e8283a 55%, #a01020); } #mp i { background: linear-gradient(180deg, #8ae4ff, #2a8aff 55%, #1a4ac0); } #xp i { background: linear-gradient(180deg, #fff0a0, #e8b83a); }
+  #status small { font-size: 11px; opacity: .9; }
+  #moedas { color: #ffd76a; font-weight: 700; }
+  /* mensagens do sistema: faixa com pontas */
+  #msgs { filter: drop-shadow(0 0 1px #8ad4ff) drop-shadow(0 0 1px #8ad4ff) drop-shadow(0 0 10px rgba(90, 180, 255, .7)); width: min(92vw, 560px); }
+  .msg { background: linear-gradient(180deg, #1c2c44, #0c1422) !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 8px 46px !important;
+    clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 26px 100%, 0 50%); font-size: 15px !important; }
+  .msg .tit { font-size: 17px !important; font-weight: 900; letter-spacing: 1px !important; color: #7ecfff; opacity: 1 !important; text-shadow: 0 0 10px rgba(110, 200, 255, .8); }
+  .msg.perigo { background: linear-gradient(180deg, #44141c, #1a080c) !important; } .msg.perigo .tit { color: #ff7a8a; text-shadow: 0 0 10px rgba(255, 60, 90, .8); }
+  .msg b { color: #7ecfff; }
+  /* minimapa e botão de portais */
+  #mm { border-radius: 50% !important; background: #0a1018 !important; box-shadow: 0 0 0 3px #0a1020, 0 0 0 5px #4a6a9a, 0 0 0 7px #0a1020, 0 0 18px rgba(110, 180, 255, .6) !important; border: 0 !important; }
+  #btnPortais { font-weight: 800; padding: 8px 14px; }
+  /* botões de ação: anéis */
+  .bt { border: 0 !important; background: radial-gradient(circle at 50% 40%, #24365a 0, #121c30 60%, #080c16 100%) !important; color: #e8f0ff;
+    box-shadow: 0 0 0 2px #0a1020, 0 0 0 4px #6a8aff, 0 0 0 6px #1a2440, 0 0 18px rgba(130, 140, 255, .8), inset 0 0 16px rgba(130, 170, 255, .55) !important; }
+  #bAtk { box-shadow: 0 0 0 2px #0a1020, 0 0 0 4px #a07aff, 0 0 0 6px #1a1440, 0 0 0 7px #6a5ab8, 0 0 24px rgba(170, 120, 255, .9), inset 0 0 18px rgba(170, 130, 255, .6) !important; }
+  .bt span { filter: drop-shadow(0 0 6px rgba(140, 180, 255, .9)); }
+  #bEntrar, #bAssoc { border-radius: 6px !important; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); padding: 12px 34px !important; font-weight: 900 !important;
+    background: linear-gradient(180deg, #3a5ad8, #1a2a7a) !important; box-shadow: none !important; text-shadow: 0 0 6px #000; }
+  /* lista de portais */
+  .pt { background: linear-gradient(180deg, #1c2a3e, #111a28); border: 1px solid #2e4868 !important; border-radius: 6px; margin-bottom: 8px; padding: 9px 12px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+  .pt .l { border-radius: 50% !important; width: 40px !important; height: 40px !important; color: #fff !important; font-size: 19px !important; text-shadow: 0 0 4px #000, 0 0 2px #000;
+    box-shadow: 0 0 0 2px #0a1020, 0 0 0 4px currentColor, 0 0 12px rgba(255, 255, 255, .25), inset 0 0 10px rgba(0, 0, 0, .5); }
+  .pt .tx b { font-size: 15px; } .pt .tx small { font-size: 12px !important; }
+  .pt > span { color: #7ecfff; font-size: 22px; font-weight: 900; text-shadow: 0 0 8px rgba(110, 200, 255, .8); }
+  #painel { padding: 16px 18px !important; }
+  #painel .fx, .btAco { border-radius: 4px !important; border: 1px solid #6a8aa8 !important; background: linear-gradient(180deg, #2a3648, #141c28) !important; color: #e8f4ff !important; font-weight: 900 !important; letter-spacing: 1px; }
+  /* medição de poder */
+  #medicao { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 12; width: min(94vw, 380px); max-height: 94vh; overflow: auto; padding: 14px 16px 10px; display: none; text-align: center; }
+  #medicao .sub { font-size: 14px; opacity: .9; margin-top: -4px; } #medicao .sub b { color: #7ecfff; }
+  #rlC { width: 100%; max-width: 300px; height: auto; aspect-ratio: 640 / 660; display: block; margin: 4px auto 0; }
+  #medicao .res { min-height: 46px; font-size: 18px; font-weight: 800; margin-top: 2px; } #medicao .res small { font-size: 12px; font-weight: 600; opacity: .8; }
+  #medicao .bts { display: flex; gap: 10px; margin-top: 6px; }
+  #medicao .bts button { flex: 1; padding: 12px 6px; font-size: 15px; font-weight: 900; letter-spacing: 1px; color: #fff; cursor: pointer; }
+  .btMedir { border: 0; clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%); background: linear-gradient(180deg, #6a7aff, #3a2ad0 60%, #2a1a90); text-shadow: 0 0 8px #b0a0ff; box-shadow: inset 0 0 14px rgba(200, 190, 255, .7); }
+  .btMedir:disabled { filter: grayscale(.8); opacity: .5; }
+  .medCorpo { display: flex; flex-direction: column; align-items: center; } .medDir { width: 100%; }
+  @media (orientation: landscape) { #medicao { width: min(94vw, 620px); } .medCorpo { flex-direction: row; gap: 14px; align-items: center; } .medEsq { flex: 0 0 auto; }
+    #rlC { height: min(68vh, 330px); width: auto; max-width: none; } .medDir { flex: 1; } .medDir .sub { margin-top: 0; font-size: 15px; } .medDir .res { margin: 16px 0; font-size: 22px; } .medDir .bts { flex-direction: column; } }
+  #medicao .chances { font-size: 10px; opacity: .55; margin-top: 8px; }
+  .orn-l { font-size: 14px; letter-spacing: -3px; }
+</style>
 </head>
 <body>
 <canvas id="cv"></canvas>
