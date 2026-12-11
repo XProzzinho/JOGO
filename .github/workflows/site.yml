@@ -18,7 +18,7 @@ jobs:
           mkdir -p site/firebase
           for f in firebase-app-compat.js firebase-auth-compat.js firebase-firestore-compat.js firebase-database-compat.js; do curl -fsSL "https://cdn.jsdelivr.net/npm/firebase@10.12.2/$f" -o "site/firebase/$f"; done
           cp -r index.html three.min.js vozes sons icones cidade site/
-          mkdir -p site/modelos && cp -r modelos/kaykit modelos/monstros modelos/quaternius modelos/cidade modelos/heroi modelos/armas site/modelos/
+          mkdir -p site/modelos && cp -r modelos/kaykit modelos/monstros modelos/quaternius modelos/cidade modelos/heroi modelos/armas modelos/acessorios site/modelos/
           touch site/.nojekyll
       - name: Enviar pro branch gh-pages
         run: |

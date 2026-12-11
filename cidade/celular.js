@@ -92,7 +92,7 @@
   </div>
   <div class="app-window" id="app_status"><div class="app-header"><button class="back-btn">‹ Início</button><span class="app-title">Status do Caçador</span><span style="width:45px"></span></div><div class="app-content">
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><strong id="stRank" style="font-size:18px;color:#fbbf24"></strong><div id="stLevel" style="font-size:12px;color:#94a3b8"></div></div><div style="text-align:right"><span style="font-size:12px;color:#38bdf8">Pontos livres</span><div id="stPts" style="font-size:20px;font-weight:800"></div></div></div>
-      <div id="stVals" style="font-size:12px;color:#cbd5e1;margin-top:8px;line-height:1.6"></div></div>
+      <div id="stVals" style="font-size:12px;color:#cbd5e1;margin-top:8px;line-height:1.6"></div><button class="btn" id="stVisual" style="margin-top:10px;background:#4338ca">🎭 Mudar aparência (rosto e máscara)</button></div>
     <div class="card" style="border-color:rgba(239,68,68,.4)"><div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:13px;color:#f87171">⚔️ Zona Externa (PvP / Crime)</strong><span id="stPerigo" style="font-size:11px;font-weight:700"></span></div><div class="danger-bg"><div class="danger-fill" id="stPerigoB"></div></div><p style="font-size:11px;color:#cbd5e1">Abater caçadores fora dos portais deixa seu nome vermelho (+10 de Perigo por abate). Se morrer com o nome vermelho, vai pra cadeia: 2 minutos por nível de perigo.</p></div>
     <div class="card" id="stExame" style="display:none;border-color:#f59e0b;background:rgba(245,158,11,.12)"><strong style="color:#fbbf24;font-size:13px">🏆 Medição de Poder disponível!</strong><p style="font-size:12px;color:#e2e8f0;margin:4px 0 8px" id="stExameT"></p><button class="btn btn-warn" id="stIr">Traçar rota até a Associação</button></div>
     <div class="card">${[['str', 'Força', 'mais dano no ataque'], ['agi', 'Agilidade', 'mais velocidade e crítico'], ['int', 'Inteligência', 'mais mana']].map(([k, n, d]) => `<div class="stat-row"><span>${n}: <strong id="v_${k}"></strong><br><small style="color:#64748b;font-size:10px">${d}</small></span><div class="stat-controls"><button data-s="${k}" data-n="1">+1</button><button data-s="${k}" data-n="5">+5</button><button data-s="${k}" data-n="10">+10</button></div></div>`).join('')}</div>
@@ -152,6 +152,7 @@
     $('stPerigo').textContent = `Perigo: ${S.perigo || 0}/100`; $('stPerigo').style.color = S.perigo > 0 ? '#ef4444' : '#94a3b8'; $('stPerigoB').style.width = (S.perigo || 0) + '%';
     $('stExame').style.display = S.giros > 0 ? 'block' : 'none'; $('stExameT').textContent = `Você tem ${S.giros} tentativa(s) de medição de poder na Associação dos Caçadores. Sua classe muda seus atributos.`; }
   fundo.querySelectorAll('.stat-controls button').forEach(b => tap(b, () => { const n = +b.dataset.n; if (S.pontos < n) return; S.pontos -= n; S.attr[b.dataset.s] += n; J.salva(); J.bip(900); atualiza(); }));
+  tap($('stVisual'), () => { fecha(); if (window.__criar) __criar.abre(false); });
   tap($('stIr'), () => { const [x, z] = J.portaAssoc(); J.guia(x, z); fecha(); J.sistema('Rota marcada até a <b>Associação dos Caçadores</b>.', false, '🧭 GPS'); });
   // ---------- GPS ----------
   const ALC = 320; // metros do centro até a borda do radar
