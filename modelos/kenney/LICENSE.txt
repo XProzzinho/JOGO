@@ -1,0 +1,8 @@
+Kenney Blocky Characters — CC0 1.0 Universal (domínio público). Feito por Kenney (kenney.nl).
+Pode usar no jogo, em vídeo e vender, sem precisar dar crédito.
+
+18 personagens (character-a.glb até character-r.glb). Todos têm o mesmo corpo em blocos
+(head, torso, arm-left, arm-right, leg-left, leg-right) e mudam só a textura (Textures/texture-X.png).
+Animações dentro de cada .glb: static, idle, walk, sprint, sit, drive, die, pick-up, emote-yes, emote-no,
+holding-right/left/both, holding-*-shoot, attack-melee-right/left, attack-kick-right/left,
+interact-right/left e wheelchair-*.
