@@ -1,0 +1,19 @@
+name: Interface com IA
+on:
+  workflow_dispatch:
+    inputs:
+      pecas: { description: 'peças (vazio = todas)', required: false, default: '' }
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gerar peças
+        env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}' }
+        run: python3 tools/ui_ia.py ${{ github.event.inputs.pecas }}
+      - name: Salvar
+        run: |
+          git config user.name "XProzzinho"; git config user.email "geansdp2@gmail.com"
+          git add cidade/ui_ia && git commit -m "Interface: peças geradas com IA" && git pull --rebase && git push || echo "nada novo"
