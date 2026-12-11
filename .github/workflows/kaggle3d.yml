@@ -26,6 +26,7 @@ jobs:
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
           QUAIS: ${{ github.event.inputs.quais }}
         run: python tools/kaggle3d.py
       - name: Salvar e atualizar o site e o APK
